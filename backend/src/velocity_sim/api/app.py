@@ -82,8 +82,8 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
     api = APIRouter(prefix="/api/v1")
     w = [Depends(admin)]
 
-    async def _changed() -> None:
-        await runner.reload_network()
+    async def _changed(by: str | None = None) -> None:
+        await runner.reload_network(by=by)
 
     # ---------------------------------------------------------------- meta
     @api.get("/health", tags=["meta"])
@@ -107,7 +107,7 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
     @api.post("/stops", tags=["network"], status_code=201, dependencies=w)
     async def create_stop(body: S.StopIn, who: str = Depends(author)) -> dict[str, Any]:
         out = await run(store.create_stop, body.model_dump(), who)
-        await _changed()
+        await _changed(who)
         return out
 
     @api.get("/stops/{key}", tags=["network"])
@@ -117,13 +117,13 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
     @api.patch("/stops/{key}", tags=["network"], dependencies=w)
     async def update_stop(key: str, body: S.StopPatch, who: str = Depends(author)) -> dict[str, Any]:
         out = await run(store.update_stop, key, body.model_dump(exclude_unset=True), who)
-        await _changed()
+        await _changed(who)
         return out
 
     @api.delete("/stops/{key}", tags=["network"], status_code=204, dependencies=w)
     async def delete_stop(key: str, who: str = Depends(author)) -> Response:
         await run(store.delete_stop, key, who)
-        await _changed()
+        await _changed(who)
         return Response(status_code=204)
 
     # -------------------------------------------------------------- routes
@@ -139,7 +139,7 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
               responses={409: {"description": "Code taken or near-duplicate path (see duplicateOf)"}})
     async def create_route(body: S.RouteIn, who: str = Depends(author)) -> dict[str, Any]:
         out = await run(store.create_route, body.model_dump(), who)
-        await _changed()
+        await _changed(who)
         return out
 
     @api.get("/routes/{key}", tags=["network"])
@@ -149,19 +149,19 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
     @api.patch("/routes/{key}", tags=["network"], dependencies=w)
     async def update_route(key: str, body: S.RoutePatch, who: str = Depends(author)) -> dict[str, Any]:
         out = await run(store.update_route, key, body.model_dump(exclude_unset=True), who)
-        await _changed()
+        await _changed(who)
         return out
 
     @api.put("/routes/{key}/stops", tags=["network"], dependencies=w)
     async def set_route_stops(key: str, body: S.RouteStopsIn, who: str = Depends(author)) -> dict[str, Any]:
         out = await run(store.set_route_stops, key, body.stopIds, who)
-        await _changed()
+        await _changed(who)
         return out
 
     @api.delete("/routes/{key}", tags=["network"], status_code=204, dependencies=w)
     async def delete_route(key: str, who: str = Depends(author)) -> Response:
         await run(store.delete_route, key, who)
-        await _changed()
+        await _changed(who)
         return Response(status_code=204)
 
     # ------------------------------------------------------------ segments
@@ -172,19 +172,19 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
     @api.post("/segments", tags=["network"], status_code=201, dependencies=w)
     async def create_segment(body: S.SegmentIn, who: str = Depends(author)) -> dict[str, Any]:
         out = await run(store.create_segment, body.model_dump(exclude_unset=True), who)
-        await _changed()
+        await _changed(who)
         return out
 
     @api.patch("/segments/{key}", tags=["network"], dependencies=w)
     async def update_segment(key: str, body: S.SegmentPatch, who: str = Depends(author)) -> dict[str, Any]:
         out = await run(store.update_segment, key, body.model_dump(exclude_unset=True), who)
-        await _changed()
+        await _changed(who)
         return out
 
     @api.delete("/segments/{key}", tags=["network"], status_code=204, dependencies=w)
     async def delete_segment(key: str, who: str = Depends(author)) -> Response:
         await run(store.delete_segment, key, who)
-        await _changed()
+        await _changed(who)
         return Response(status_code=204)
 
     # --------------------------------------------------------------- buses
@@ -195,19 +195,19 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
     @api.post("/buses", tags=["network"], status_code=201, dependencies=w)
     async def create_buses(body: S.BusIn, who: str = Depends(author)) -> list[dict[str, Any]]:
         out = await run(store.create_buses, body.model_dump(exclude_unset=True), who)
-        await _changed()
+        await _changed(who)
         return out
 
     @api.patch("/buses/{key}", tags=["network"], dependencies=w)
     async def update_bus(key: str, body: S.BusPatch, who: str = Depends(author)) -> dict[str, Any]:
         out = await run(store.update_bus, key, body.model_dump(exclude_unset=True), who)
-        await _changed()
+        await _changed(who)
         return out
 
     @api.delete("/buses/{key}", tags=["network"], status_code=204, dependencies=w)
     async def delete_bus(key: str, who: str = Depends(author)) -> Response:
         await run(store.delete_bus, key, who)
-        await _changed()
+        await _changed(who)
         return Response(status_code=204)
 
     # ------------------------------------------------------- network-wide
@@ -230,7 +230,7 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
             counts = await run(store.import_package, body.package, who, body.mode)
         except (KeyError, TypeError, ValueError) as exc:
             raise invalid(f"Not a valid network package: {exc}") from exc
-        await _changed()
+        await _changed(who)
         return {"imported": counts}
 
     @api.post("/network/publish", tags=["network"], dependencies=w)
