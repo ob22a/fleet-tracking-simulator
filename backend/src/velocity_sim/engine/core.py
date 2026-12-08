@@ -268,6 +268,8 @@ class Engine:
         self._clock += timedelta(seconds=self.dt)
         for beh in self.behaviors:
             beh.on_tick_start(self)
+        for bus_id in sorted(b.id for b in self.buses.values() if b.state == HELD):
+            self._release_if_no_longer_held(self.buses[bus_id])
         for key, gate in sorted(self.gates.items()):
             if key[0] in self.network.routes:
                 self._try_release(key, gate)
@@ -369,6 +371,18 @@ class Engine:
         else:
             bus.state, bus.measure, bus.speed_mps = HELD, 1.0, 0.0
             self._event("arrived_terminus", f"{bus.id} is holding at the end of {route_code}", bus=bus.id, route=route_code)
+
+    def _release_if_no_longer_held(self, bus: BusSim) -> None:
+        """A bus held at a terminus goes back into service once its end policy is no longer 'hold'."""
+        if bus.route_code not in self.network.routes:
+            return
+        policy = self.config.end_policy_for(bus.route_code)
+        if policy == "hold":
+            return
+        direction = opposite(bus.direction) if policy == "reverse" else bus.direction
+        self._enqueue(bus, bus.route_code, direction, self.tick)
+        self._event("released", f"{bus.id} left the end of {bus.route_code}: the end policy is now '{policy}'",
+                    bus=bus.id, route=bus.route_code)
 
     def _refresh_positions(self) -> None:
         for bus in self.buses.values():

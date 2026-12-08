@@ -294,7 +294,7 @@ function RoadsTab() {
 }
 
 const KIND_COLORS: Record<string, string> = {
-  gate_release: "#7c3aed", reversed: "#0284c7", arrived_terminus: "#64748b", bus_offline: "#dc2626", bus_online: "#16a34a",
+  gate_release: "#7c3aed", reversed: "#0284c7", arrived_terminus: "#64748b", released: "#0284c7", bus_offline: "#dc2626", bus_online: "#16a34a",
   congestion_started: "#ea580c", congestion_ended: "#65a30d", occupancy_spike: "#db2777", route_changed: "#0891b2",
 };
 

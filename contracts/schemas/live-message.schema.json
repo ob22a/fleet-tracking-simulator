@@ -81,7 +81,7 @@
         "tick": { "type": "integer" },
         "simTime": { "type": "string" },
         "kind": {
-          "enum": ["gate_release", "arrived_terminus", "reversed", "looped", "route_changed", "congestion_started", "congestion_ended",
+          "enum": ["gate_release", "arrived_terminus", "released", "reversed", "looped", "route_changed", "congestion_started", "congestion_ended",
                    "bus_offline", "bus_online", "occupancy_spike", "dwell", "sim_reset", "network_reloaded", "ingest_error", "ingest_recovered", "publish"]
         },
         "busId": { "type": ["string", "null"] },

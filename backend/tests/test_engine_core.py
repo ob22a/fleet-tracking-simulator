@@ -117,6 +117,11 @@ def test_loop_and_hold_policies():
     eng.step(5)
     assert eng.buses["B1"].state == HELD and eng.buses["B1"].measure == 1.0
     assert eng.operational_status(eng.buses["B1"]) == "AT_TERMINUS"
+    # switching the policy back puts the held bus into service again (it used to stay held for ever)
+    eng.apply_config(eng.config.model_copy(update={"default_end_policy": "reverse"}))
+    eng.step(1)
+    kinds = [e["kind"] for e in eng.events]
+    assert eng.buses["B1"].state != HELD and kinds[kinds.index("released") + 1:][:2] == ["gate_release", "reversed"]
 
 
 def test_no_overtaking_and_spacing():
