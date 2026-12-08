@@ -220,3 +220,24 @@ def test_network_reload_keeps_buses_moving_and_picks_up_new_stops():
         last = eng.buses["A"].measure
         seen.add(eng.buses["A"].state)
     assert "DWELLING" in seen
+
+
+def test_redrawing_a_path_keeps_moving_buses_in_place():
+    """Editing a route's geometry while buses run on it keeps them near where they were (they used to restart)."""
+    from velocity_sim.engine import NetworkRT
+    from velocity_sim.geo import haversine_m
+
+    route = straight_route(length_m=3000)
+    eng = make_engine([route], [_bus("A")], {"queueing": {"enabled": False}, "defaults": {"baseSpeedMps": 10}})
+    eng.step(25)
+    bus = eng.buses["A"]
+    assert bus.state == RUNNING and 0.2 < bus.measure < 0.8
+    where = bus.true_lonlat
+    bent = [route["coordinates"][0], [route["coordinates"][1][0], route["coordinates"][1][1] + 0.0004],
+            route["coordinates"][2]]
+    eng.load_network(NetworkRT.from_dict({"routes": [{**route, "coordinates": bent}], "buses": [_bus("A")], "stops": []}))
+    assert eng.buses["A"].state == RUNNING
+    assert haversine_m(where, eng.buses["A"].true_lonlat) < 60
+    far = [[c[0], c[1] + 0.01] for c in route["coordinates"]]  # ~1.1 km away: start again
+    eng.load_network(NetworkRT.from_dict({"routes": [{**route, "coordinates": far}], "buses": [_bus("A")], "stops": []}))
+    assert eng.buses["A"].state == QUEUED

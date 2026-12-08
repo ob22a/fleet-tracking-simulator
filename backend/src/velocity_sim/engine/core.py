@@ -22,6 +22,8 @@ from ..config import DefaultsConfig, SimConfig
 from .network import INBOUND, OUTBOUND, BusRT, NetworkRT, RouteRT, SegmentRT, to_pos
 from .rng import RngBank
 
+REDRAW_KEEP_M = 150.0  # a bus this close to a redrawn path keeps its place on it
+
 QUEUED, RUNNING, DWELLING, OFFLINE, HELD, LAYOVER = "QUEUED", "RUNNING", "DWELLING", "OFFLINE", "HELD", "LAYOVER"
 EPS = 1e-9
 
@@ -196,11 +198,24 @@ class Engine:
                 continue
             bus.bus = b
             bus.knobs = self.config.knobs_for(code, b.overrides)
-            if bus.route_code in keep_routes and b.route_code == bus.route_code and bus.on_track:
+            same_route = b.route_code == bus.route_code and bus.route_code in network.routes
+            if same_route and bus.route_code not in keep_routes and bus.on_track:
+                # The path was redrawn under a moving bus: carry on from the nearest point of the new path
+                # when it is close, instead of sending every bus on the route back to the start queue.
+                pos, dist = network.routes[bus.route_code].line.project(bus.true_lonlat)
+                if dist <= REDRAW_KEEP_M:
+                    bus.measure = min(max(to_pos(pos, bus.direction), 0.0), 1.0 - 1e-6)
+                    bus.segment_id, bus.congested, bus.speed_factor, bus.blocked_by = None, False, 1.0, None
+                    keep_routes_for_bus = True
+                else:
+                    keep_routes_for_bus = False
+            else:
+                keep_routes_for_bus = bus.route_code in keep_routes
+            if keep_routes_for_bus and same_route and bus.on_track:
                 # stops may have been added or moved: point at the next stop ahead of the bus
                 stops = network.routes[bus.route_code].stops_in_direction(bus.direction)
                 bus.next_stop_idx = next((i for i, (m, _) in enumerate(stops) if m > bus.measure + 1e-9), len(stops))
-            if bus.route_code not in keep_routes or b.route_code != bus.route_code:
+            if not keep_routes_for_bus or not same_route:
                 self._remove_from_queues(code)
                 bus.route_code = b.route_code
                 bus.state = QUEUED
