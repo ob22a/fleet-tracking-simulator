@@ -430,7 +430,7 @@
       "properties": {
         "basemap": {
           "default": "light",
-          "description": "light = CARTO Positron raster, osm = OpenStreetMap standard, liberty = OpenFreeMap.",
+          "description": "light = OpenFreeMap Positron, liberty = OpenFreeMap streets, osm = OpenStreetMap raster. No API keys needed.",
           "enum": [
             "light",
             "osm",

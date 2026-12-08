@@ -184,7 +184,7 @@ class LatLon(_Model):
 
 class MapConfig(_Model):
     basemap: Literal["light", "osm", "liberty"] = Field(
-        "light", description="light = CARTO Positron raster, osm = OpenStreetMap standard, liberty = OpenFreeMap."
+        "light", description="light = OpenFreeMap Positron, liberty = OpenFreeMap streets, osm = OpenStreetMap raster. No API keys needed."
     )
     center: LatLon = LatLon(lat=9.0108, lon=38.7578)
     zoom: float = Field(13.0, ge=1, le=20)

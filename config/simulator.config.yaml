@@ -91,7 +91,7 @@ server:
   adminToken: null           # set to require X-Admin-Token on write calls
 
 map:
-  basemap: light             # light (CARTO Positron) | osm | liberty (OpenFreeMap)
+  basemap: light             # light (OpenFreeMap Positron) | liberty (OpenFreeMap streets) | osm
   center: { lat: 9.0108, lon: 38.7578 }   # Addis Ababa
   zoom: 13
 

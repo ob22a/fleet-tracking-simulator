@@ -60,7 +60,7 @@ Generated from the config model (`velocity-sim config-docs`). Do not edit by han
 | `server.port` | integer | `8099` |  |
 | `server.adminToken` | string | `—` | If set, write calls need header X-Admin-Token. |
 | `server.eventBuffer` | integer | `500` | Events kept for the UI log. |
-| `map.basemap` | light \| osm \| liberty | `"light"` | light = CARTO Positron raster, osm = OpenStreetMap standard, liberty = OpenFreeMap. |
+| `map.basemap` | light \| osm \| liberty | `"light"` | light = OpenFreeMap Positron, liberty = OpenFreeMap streets, osm = OpenStreetMap raster. No API keys needed. |
 | `map.center.lat` | number | `9.0108` |  |
 | `map.center.lon` | number | `38.7578` |  |
 | `map.zoom` | number | `13.0` |  |
