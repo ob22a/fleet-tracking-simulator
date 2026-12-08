@@ -64,6 +64,49 @@ def _cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from .api import create_app
+    from .config import ConfigManager
+
+    cfg = ConfigManager(args.config).config
+    app = create_app(args.config, store_url=args.store)
+    host = args.host or cfg.server.host
+    port = args.port or cfg.server.port
+    print(f"Velocity Bus simulator on http://{host}:{port}  (config: {args.config})")
+    uvicorn.run(app, host=host, port=port, log_level=args.log_level)
+    return 0
+
+
+def _cmd_openapi(args: argparse.Namespace) -> int:
+    import json
+
+    from .api import create_app
+
+    app = create_app(None, store_url="sqlite:///:memory:", run_loop=False, ui_dist=None)
+    Path(args.out).write_text(json.dumps(app.openapi(), indent=2) + "\n")
+    print(f"wrote {args.out}")
+    return 0
+
+
+def _cmd_demo_seed(args: argparse.Namespace) -> int:
+    """Load the illustrative Addis Ababa demo network into the configured store (opt-in)."""
+    import json
+
+    from .config import ConfigManager
+    from .paths import PACKAGE_DIR
+    from .store import NetworkStore
+
+    cfg = ConfigManager(args.config).config
+    base = Path(args.config).resolve().parent.parent
+    store = NetworkStore(args.store or cfg.store.url, base_dir=base)
+    pkg = json.loads((PACKAGE_DIR / "data" / "demo-network.json").read_text())
+    counts = store.import_package(pkg, author=args.author or cfg.curation.author, mode=args.mode)
+    print(f"demo network loaded into {store.url}: {counts}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="velocity-sim", description="Velocity Bus simulator")
     p.add_argument("--config", default=str(DEFAULT_CONFIG), help="path to simulator.config.yaml")
@@ -86,6 +129,23 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--start", help="RFC 3339 start of the simulated clock")
     s.add_argument("--events", action="store_true", help="include events in each line")
     s.set_defaults(func=_cmd_run)
+
+    s = sub.add_parser("serve", help="run the simulator API, live stream and web UI")
+    s.add_argument("--host")
+    s.add_argument("--port", type=int)
+    s.add_argument("--store", help="override store.url")
+    s.add_argument("--log-level", default="info")
+    s.set_defaults(func=_cmd_serve)
+
+    s = sub.add_parser("openapi", help="write contracts/simulator-api.openapi.json")
+    s.add_argument("--out", default=str(REPO_ROOT / "contracts" / "simulator-api.openapi.json"))
+    s.set_defaults(func=_cmd_openapi)
+
+    s = sub.add_parser("demo-seed", help="load the illustrative Addis Ababa demo network (opt-in)")
+    s.add_argument("--store", help="override store.url")
+    s.add_argument("--author")
+    s.add_argument("--mode", choices=["merge", "replace"], default="merge")
+    s.set_defaults(func=_cmd_demo_seed)
 
     s = sub.add_parser("config-check", help="validate the config file")
     s.set_defaults(func=_cmd_config_check)

@@ -1,0 +1,421 @@
+{
+ "package": {
+  "schemaVersion": "1.0",
+  "fixtureSet": "addis-demo-v1",
+  "measureUnit": "fraction",
+  "generatedAt": "2026-12-08T10:11:39Z",
+  "simulatorInstance": "demo",
+  "mode": "replace",
+  "revision": 0,
+  "generatedBy": "ob22a"
+ },
+ "stops": [
+  {
+   "code": "stp_arat_kilo",
+   "name": "Arat Kilo",
+   "location": {
+    "lat": 9.0335,
+    "lon": 38.7632
+   },
+   "isTerminus": false,
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a"
+  },
+  {
+   "code": "stp_bole",
+   "name": "Bole Medhanialem",
+   "location": {
+    "lat": 8.9958,
+    "lon": 38.7864
+   },
+   "isTerminus": true,
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a"
+  },
+  {
+   "code": "stp_legehar",
+   "name": "Legehar",
+   "location": {
+    "lat": 9.0108,
+    "lon": 38.7552
+   },
+   "isTerminus": false,
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a"
+  },
+  {
+   "code": "stp_meskel",
+   "name": "Meskel Square",
+   "location": {
+    "lat": 9.0107,
+    "lon": 38.7612
+   },
+   "isTerminus": true,
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a"
+  },
+  {
+   "code": "stp_mexico",
+   "name": "Mexico Square",
+   "location": {
+    "lat": 9.0103,
+    "lon": 38.7453
+   },
+   "isTerminus": true,
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a"
+  },
+  {
+   "code": "stp_piassa",
+   "name": "Piassa",
+   "location": {
+    "lat": 9.0352,
+    "lon": 38.7519
+   },
+   "isTerminus": true,
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a"
+  }
+ ],
+ "routes": [
+  {
+   "code": "R1",
+   "name": "Mexico - Meskel",
+   "direction": "outbound",
+   "lengthM": 1748.7,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      38.7453,
+      9.0103
+     ],
+     [
+      38.75,
+      9.0106
+     ],
+     [
+      38.7552,
+      9.0108
+     ],
+     [
+      38.7585,
+      9.0109
+     ],
+     [
+      38.7612,
+      9.0107
+     ]
+    ]
+   },
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a",
+   "stops": [
+    {
+     "stopCode": "stp_mexico",
+     "sequence": 1,
+     "measure": 0.0
+    },
+    {
+     "stopCode": "stp_legehar",
+     "sequence": 2,
+     "measure": 0.62261
+    },
+    {
+     "stopCode": "stp_meskel",
+     "sequence": 3,
+     "measure": 1.0
+    }
+   ],
+   "conditions": [
+    {
+     "fromPos": 0.45,
+     "toPos": 0.75,
+     "congestionLikelihood": 0.4,
+     "speedFactorWhenCongested": 0.4,
+     "holdTicksMin": null,
+     "holdTicksMax": null,
+     "notes": "Legehar junction (lights folded into congestion)"
+    }
+   ]
+  },
+  {
+   "code": "R1",
+   "name": "Mexico - Meskel",
+   "direction": "inbound",
+   "lengthM": 1748.7,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      38.7612,
+      9.0107
+     ],
+     [
+      38.7585,
+      9.0109
+     ],
+     [
+      38.7552,
+      9.0108
+     ],
+     [
+      38.75,
+      9.0106
+     ],
+     [
+      38.7453,
+      9.0103
+     ]
+    ]
+   },
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a",
+   "stops": [
+    {
+     "stopCode": "stp_meskel",
+     "sequence": 1,
+     "measure": 0.0
+    },
+    {
+     "stopCode": "stp_legehar",
+     "sequence": 2,
+     "measure": 0.37739
+    },
+    {
+     "stopCode": "stp_mexico",
+     "sequence": 3,
+     "measure": 1.0
+    }
+   ]
+  },
+  {
+   "code": "R2",
+   "name": "Meskel - Piassa",
+   "direction": "outbound",
+   "lengthM": 3800.8,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      38.7612,
+      9.0107
+     ],
+     [
+      38.762,
+      9.017
+     ],
+     [
+      38.7632,
+      9.0335
+     ],
+     [
+      38.757,
+      9.0345
+     ],
+     [
+      38.7519,
+      9.0352
+     ]
+    ]
+   },
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a",
+   "stops": [
+    {
+     "stopCode": "stp_meskel",
+     "sequence": 1,
+     "measure": 0.0
+    },
+    {
+     "stopCode": "stp_arat_kilo",
+     "sequence": 2,
+     "measure": 0.669721
+    },
+    {
+     "stopCode": "stp_piassa",
+     "sequence": 3,
+     "measure": 1.0
+    }
+   ],
+   "conditions": []
+  },
+  {
+   "code": "R2",
+   "name": "Meskel - Piassa",
+   "direction": "inbound",
+   "lengthM": 3800.8,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      38.7519,
+      9.0352
+     ],
+     [
+      38.757,
+      9.0345
+     ],
+     [
+      38.7632,
+      9.0335
+     ],
+     [
+      38.762,
+      9.017
+     ],
+     [
+      38.7612,
+      9.0107
+     ]
+    ]
+   },
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a",
+   "stops": [
+    {
+     "stopCode": "stp_piassa",
+     "sequence": 1,
+     "measure": 0.0
+    },
+    {
+     "stopCode": "stp_arat_kilo",
+     "sequence": 2,
+     "measure": 0.330279
+    },
+    {
+     "stopCode": "stp_meskel",
+     "sequence": 3,
+     "measure": 1.0
+    }
+   ]
+  },
+  {
+   "code": "R3",
+   "name": "Meskel - Bole",
+   "direction": "outbound",
+   "lengthM": 3228.6,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      38.7612,
+      9.0107
+     ],
+     [
+      38.77,
+      9.006
+     ],
+     [
+      38.779,
+      9.0
+     ],
+     [
+      38.7864,
+      8.9958
+     ]
+    ]
+   },
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a",
+   "stops": [
+    {
+     "stopCode": "stp_meskel",
+     "sequence": 1,
+     "measure": 0.0
+    },
+    {
+     "stopCode": "stp_bole",
+     "sequence": 2,
+     "measure": 1.0
+    }
+   ],
+   "conditions": []
+  },
+  {
+   "code": "R3",
+   "name": "Meskel - Bole",
+   "direction": "inbound",
+   "lengthM": 3228.6,
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      38.7864,
+      8.9958
+     ],
+     [
+      38.779,
+      9.0
+     ],
+     [
+      38.77,
+      9.006
+     ],
+     [
+      38.7612,
+      9.0107
+     ]
+    ]
+   },
+   "provenance": "SYNTHETIC_BOOTSTRAP",
+   "addedBy": "ob22a",
+   "stops": [
+    {
+     "stopCode": "stp_bole",
+     "sequence": 1,
+     "measure": 0.0
+    },
+    {
+     "stopCode": "stp_meskel",
+     "sequence": 2,
+     "measure": 1.0
+    }
+   ]
+  }
+ ],
+ "buses": [
+  {
+   "busCode": "SYN-R1-01",
+   "routeCode": "R1",
+   "active": true,
+   "queueOrder": 1
+  },
+  {
+   "busCode": "SYN-R1-02",
+   "routeCode": "R1",
+   "active": true,
+   "queueOrder": 2
+  },
+  {
+   "busCode": "SYN-R1-03",
+   "routeCode": "R1",
+   "active": true,
+   "queueOrder": 3
+  },
+  {
+   "busCode": "SYN-R2-01",
+   "routeCode": "R2",
+   "active": true,
+   "queueOrder": 1
+  },
+  {
+   "busCode": "SYN-R2-02",
+   "routeCode": "R2",
+   "active": true,
+   "queueOrder": 2
+  },
+  {
+   "busCode": "SYN-R3-01",
+   "routeCode": "R3",
+   "active": true,
+   "queueOrder": 1
+  },
+  {
+   "busCode": "SYN-R3-02",
+   "routeCode": "R3",
+   "active": true,
+   "queueOrder": 2
+  }
+ ]
+}
