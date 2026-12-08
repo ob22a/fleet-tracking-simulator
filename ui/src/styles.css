@@ -225,3 +225,6 @@ summary { color: var(--accent); font-weight: 600; }
 @media (max-width: 720px) { .legend { max-width: calc(100% - 24px); top: 56px; } }
 @media (max-width: 1100px) { .speed button { padding: 6px 7px; } .controls { padding: 10px 12px; } }
 button { white-space: nowrap; }
+
+/* long URLs, codes and unbroken names wrap instead of widening the sidebar */
+.tab-body code, .tab-body .row-title, .tab-body .row-sub, .tab-body .empty { overflow-wrap: anywhere; }
