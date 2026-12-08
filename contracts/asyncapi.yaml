@@ -1,0 +1,90 @@
+asyncapi: 3.0.0
+info:
+  title: Velocity Bus simulator - live debug stream
+  version: 1.0.0
+  description: |
+    WebSocket stream used by the simulator's own web UI (live debug mode).
+    Not for Flutter: passengers only ever read the Spring API.
+    On connect the server sends `hello`, then a full `tick` snapshot, then one `tick`
+    per simulation tick, plus `event`, `status` (about once per second) and `changed`
+    messages. Control actions (pause, step, bring a bus online, ...) use the REST API.
+servers:
+  local:
+    host: 127.0.0.1:8099
+    protocol: ws
+channels:
+  live:
+    address: /ws/live
+    messages:
+      hello: { $ref: '#/components/messages/hello' }
+      tick: { $ref: '#/components/messages/tick' }
+      event: { $ref: '#/components/messages/event' }
+      status: { $ref: '#/components/messages/status' }
+      changed: { $ref: '#/components/messages/changed' }
+      ping: { $ref: '#/components/messages/ping' }
+operations:
+  receiveLive:
+    action: receive
+    channel: { $ref: '#/channels/live' }
+    messages:
+      - $ref: '#/channels/live/messages/hello'
+      - $ref: '#/channels/live/messages/tick'
+      - $ref: '#/channels/live/messages/event'
+      - $ref: '#/channels/live/messages/status'
+      - $ref: '#/channels/live/messages/changed'
+  sendPing:
+    action: send
+    channel: { $ref: '#/channels/live' }
+    messages:
+      - $ref: '#/channels/live/messages/ping'
+components:
+  messages:
+    hello:
+      payload: { $ref: './schemas/live-message.schema.json#/$defs/Hello' }
+    tick:
+      summary: Full state of every bus and congestion segment after a tick.
+      payload: { $ref: './schemas/live-message.schema.json#/$defs/Tick' }
+      examples:
+        - name: tick
+          payload:
+            type: tick
+            tick: 812
+            simTime: '2026-12-08T10:07:20Z'
+            segments: [{ id: seg_1, congested: true, remainingTicks: 4 }]
+            buses:
+              - busId: SYN-12
+                routeCode: R1
+                direction: outbound
+                measure: 0.2287
+                distanceM: 800.4
+                lat: 9.012
+                lon: 38.756
+                trueLat: 9.01201
+                trueLon: 38.75598
+                speedMps: 3.6
+                baseSpeedMps: 8
+                state: RUNNING
+                operationalStatus: IN_SERVICE
+                congested: true
+                segmentId: seg_1
+                speedFactor: 0.45
+                blockedBy: null
+                occupancy: MEDIUM
+                queuePosition: null
+                gateReleaseInSeconds: null
+                dwellRemainingSeconds: 0
+                offlineRemainingSeconds: null
+                nextStop: stp_meskel
+                laps: 0
+                pendingRouteCode: null
+    event:
+      payload: { $ref: './schemas/live-message.schema.json#/$defs/Event' }
+    status:
+      payload: { $ref: './schemas/live-message.schema.json#/$defs/Status' }
+    changed:
+      summary: Config or network changed (possibly by a teammate on the shared database).
+      payload: { $ref: './schemas/live-message.schema.json#/$defs/Changed' }
+    ping:
+      payload:
+        type: object
+        properties: { type: { const: ping } }

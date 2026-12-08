@@ -1,0 +1,98 @@
+openapi: 3.1.0
+info:
+  title: Velocity Bus - Spring endpoints called by the simulator
+  version: 1.0.0-draft
+  description: |
+    The two internal endpoints the simulator calls on the Spring backend.
+    The simulator is the client; Spring implements these. Flutter never calls them.
+
+    * Live positions: one batch per tick (or every N ticks).
+    * Network import: the curated network, published on demand from the curation UI.
+
+    Rules both sides follow:
+    * Times are UTC RFC 3339 strings. Coordinates are named `lat`/`lon` (WGS 84),
+      except inside GeoJSON geometry where the order is `[lon, lat]`.
+    * `measure` is a fraction 0..1 of the route length in the direction of travel.
+      Meters = `measure * lengthM` of that route direction.
+    * Spring keeps the newest `observedAt` per bus; an older packet must never roll a bus back.
+    * `batchId` is an idempotency key: a retried batch reuses it.
+    * Errors are `application/problem+json` (RFC 9457).
+servers:
+  - url: http://localhost:8080
+    description: Local Spring backend (Docker Compose publishes backend:8080)
+security:
+  - ingestToken: []
+paths:
+  /internal/v1/ingest/positions:
+    post:
+      operationId: ingestPositions
+      summary: Upsert the latest state of each bus in the batch
+      description: |
+        Buses waiting at a start gate are sent as `AT_TERMINUS` with a fresh `observedAt`.
+        Offline buses are sent with `operationalStatus: OFFLINE` and their last measure
+        (configurable to omit them). Spring must not offer OFFLINE buses to passengers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './schemas/ingest-batch.schema.json' }
+            examples:
+              batch: { externalValue: './examples/ingest-batch.json' }
+      responses:
+        '202':
+          description: Batch applied (some vehicles may be rejected individually).
+          content:
+            application/json:
+              schema: { $ref: './schemas/ingest-response.schema.json' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '5XX':
+          description: Server error. The simulator retries with exponential backoff and the same batchId.
+  /internal/v1/network/import:
+    post:
+      operationId: importNetwork
+      summary: Replace (or merge) the passenger-visible network with a curated package
+      description: |
+        Called when someone presses Publish in the simulator. Must be atomic: either the
+        whole package is applied or nothing changes. Drafts never reach passengers before this.
+        Buses listed in the package are created/updated so ingest never sees unknown buses.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: './schemas/network-package.schema.json' }
+            examples:
+              package: { externalValue: './examples/network-package.json' }
+      responses:
+        '200':
+          description: Imported.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [imported]
+                properties:
+                  imported:
+                    type: object
+                    properties:
+                      stops: { type: integer }
+                      routes: { type: integer }
+                      buses: { type: integer }
+                  warnings: { type: array, items: { type: string } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    ingestToken:
+      type: apiKey
+      in: header
+      name: X-Ingest-Token
+      description: Shared secret from the INGEST_TOKEN environment variable on both sides.
+  responses:
+    Problem:
+      description: Problem details
+      content:
+        application/problem+json:
+          schema: { $ref: './schemas/problem.schema.json' }

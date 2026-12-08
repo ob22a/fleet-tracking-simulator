@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://velocity-bus.local/schemas/network-package.schema.json",
+  "title": "NetworkPackage",
+  "description": "Curated network exported by the simulator and imported by Spring (POST /internal/v1/network/import). Every physical route appears twice: outbound and inbound, each with its own geometry, stop sequence and measures.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["package", "stops", "routes", "buses"],
+  "properties": {
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "fixtureSet", "measureUnit", "generatedAt", "simulatorInstance", "mode", "revision"],
+      "properties": {
+        "schemaVersion": { "const": "1.0" },
+        "fixtureSet": { "type": "string" },
+        "measureUnit": { "const": "fraction" },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "simulatorInstance": { "type": "string" },
+        "mode": { "enum": ["replace", "merge"] },
+        "revision": { "type": "integer", "minimum": 0, "description": "Network revision (audit log position) the package was built from." },
+        "generatedBy": { "type": "string" }
+      }
+    },
+    "stops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "name", "location", "isTerminus", "provenance"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1 },
+          "name": { "type": "string" },
+          "location": { "$ref": "#/$defs/LatLon" },
+          "isTerminus": { "type": "boolean" },
+          "provenance": { "enum": ["CURATED", "SYNTHETIC_BOOTSTRAP"] },
+          "addedBy": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "name", "direction", "lengthM", "geometry", "provenance", "stops"],
+        "properties": {
+          "code": { "type": "string", "minLength": 1 },
+          "name": { "type": "string" },
+          "direction": { "enum": ["outbound", "inbound"] },
+          "lengthM": { "type": "number", "exclusiveMinimum": 0 },
+          "geometry": {
+            "type": "object",
+            "required": ["type", "coordinates"],
+            "properties": {
+              "type": { "const": "LineString" },
+              "coordinates": {
+                "type": "array",
+                "minItems": 2,
+                "items": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "minItems": 2, "maxItems": 2, "description": "[lon, lat] (GeoJSON order)" }
+              }
+            }
+          },
+          "provenance": { "enum": ["CURATED", "SYNTHETIC_BOOTSTRAP"] },
+          "addedBy": { "type": ["string", "null"] },
+          "stops": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["stopCode", "sequence", "measure"],
+              "properties": {
+                "stopCode": { "type": "string" },
+                "sequence": { "type": "integer", "minimum": 1 },
+                "measure": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            }
+          },
+          "conditions": {
+            "type": "array",
+            "description": "Optional (export only): congestion segments, for round-tripping between simulators.",
+            "items": { "type": "object" }
+          }
+        }
+      }
+    },
+    "buses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["busCode", "routeCode", "active"],
+        "properties": {
+          "busCode": { "type": "string" },
+          "routeCode": { "type": "string" },
+          "active": { "type": "boolean" },
+          "queueOrder": { "type": "integer" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "LatLon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lat", "lon"],
+      "properties": { "lat": { "type": "number", "minimum": -90, "maximum": 90 }, "lon": { "type": "number", "minimum": -180, "maximum": 180 } }
+    }
+  }
+}

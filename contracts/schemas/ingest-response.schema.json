@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://velocity-bus.local/schemas/ingest-response.schema.json",
+  "title": "IngestResponse",
+  "type": "object",
+  "required": ["batchId", "accepted"],
+  "properties": {
+    "batchId": { "type": "string" },
+    "accepted": { "type": "integer", "minimum": 0 },
+    "duplicate": { "type": "boolean", "description": "True when this batchId was already applied." },
+    "rejected": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["busId", "reason"],
+        "properties": {
+          "busId": { "type": "string" },
+          "reason": { "enum": ["STALE_OBSERVED_AT", "UNKNOWN_BUS", "INVALID", "FUTURE_OBSERVED_AT"] }
+        }
+      }
+    }
+  }
+}

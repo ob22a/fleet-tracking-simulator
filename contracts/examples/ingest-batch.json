@@ -1,0 +1,23 @@
+{
+  "batchId": "local-dev-1-000812",
+  "simulatorInstance": "local-dev-1",
+  "sentAt": "2026-12-08T10:07:20Z",
+  "measureUnit": "fraction",
+  "vehicles": [
+    {
+      "busId": "SYN-12", "routeCode": "R1", "direction": "outbound",
+      "lat": 9.012, "lon": 38.756, "measure": 0.2287, "speedMps": 3.6,
+      "occupancy": "MEDIUM", "operationalStatus": "IN_SERVICE", "observedAt": "2026-12-08T10:07:20Z"
+    },
+    {
+      "busId": "SYN-13", "routeCode": "R1", "direction": "outbound",
+      "lat": 9.015, "lon": 38.745, "measure": 0.0, "speedMps": 0.0,
+      "occupancy": "LOW", "operationalStatus": "AT_TERMINUS", "observedAt": "2026-12-08T10:07:20Z"
+    },
+    {
+      "busId": "SYN-14", "routeCode": "R1", "direction": "inbound",
+      "lat": 9.0109, "lon": 38.7571, "measure": 0.41, "speedMps": 0.0,
+      "occupancy": "UNKNOWN", "operationalStatus": "OFFLINE", "observedAt": "2026-12-08T10:07:20Z"
+    }
+  ]
+}

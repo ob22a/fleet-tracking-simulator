@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://velocity-bus.local/schemas/live-message.schema.json",
+  "title": "LiveMessage",
+  "description": "Messages pushed by the simulator on WS /ws/live (server -> UI). Discriminated by type.",
+  "oneOf": [
+    { "$ref": "#/$defs/Hello" },
+    { "$ref": "#/$defs/Tick" },
+    { "$ref": "#/$defs/Event" },
+    { "$ref": "#/$defs/Status" },
+    { "$ref": "#/$defs/Changed" }
+  ],
+  "$defs": {
+    "Hello": {
+      "type": "object",
+      "required": ["type", "seed", "tickSeconds", "timeScale", "simTime", "status"],
+      "properties": {
+        "type": { "const": "hello" },
+        "seed": { "type": "integer" },
+        "tickSeconds": { "type": "number" },
+        "timeScale": { "type": "number" },
+        "simTime": { "type": "string", "format": "date-time" },
+        "status": { "enum": ["running", "paused", "stopped"] },
+        "networkRevision": { "type": "integer" }
+      }
+    },
+    "BusView": {
+      "type": "object",
+      "required": ["busId", "routeCode", "direction", "measure", "lat", "lon", "speedMps", "state", "operationalStatus", "occupancy"],
+      "properties": {
+        "busId": { "type": "string" },
+        "routeCode": { "type": "string" },
+        "direction": { "enum": ["outbound", "inbound"] },
+        "measure": { "type": "number", "minimum": 0, "maximum": 1 },
+        "distanceM": { "type": "number" },
+        "lat": { "type": "number" },
+        "lon": { "type": "number" },
+        "trueLat": { "type": "number" },
+        "trueLon": { "type": "number" },
+        "speedMps": { "type": "number" },
+        "baseSpeedMps": { "type": "number" },
+        "state": { "enum": ["QUEUED", "RUNNING", "DWELLING", "LAYOVER", "OFFLINE", "HELD"] },
+        "operationalStatus": { "enum": ["IN_SERVICE", "AT_TERMINUS", "OFFLINE"] },
+        "congested": { "type": "boolean" },
+        "segmentId": { "type": ["string", "null"] },
+        "speedFactor": { "type": "number" },
+        "blockedBy": { "type": ["string", "null"] },
+        "occupancy": { "enum": ["LOW", "MEDIUM", "HIGH", "UNKNOWN"] },
+        "queuePosition": { "type": ["integer", "null"] },
+        "gateReleaseInSeconds": { "type": ["number", "null"] },
+        "dwellRemainingSeconds": { "type": "number" },
+        "offlineRemainingSeconds": { "type": ["number", "null"] },
+        "nextStop": { "type": ["string", "null"] },
+        "laps": { "type": "integer" },
+        "pendingRouteCode": { "type": ["string", "null"] }
+      }
+    },
+    "Tick": {
+      "type": "object",
+      "required": ["type", "tick", "simTime", "buses", "segments"],
+      "properties": {
+        "type": { "const": "tick" },
+        "tick": { "type": "integer" },
+        "simTime": { "type": "string", "format": "date-time" },
+        "buses": { "type": "array", "items": { "$ref": "#/$defs/BusView" } },
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "congested"],
+            "properties": { "id": { "type": "string" }, "congested": { "type": "boolean" }, "remainingTicks": { "type": "integer" } }
+          }
+        }
+      }
+    },
+    "Event": {
+      "type": "object",
+      "required": ["type", "tick", "kind", "message"],
+      "properties": {
+        "type": { "const": "event" },
+        "tick": { "type": "integer" },
+        "simTime": { "type": "string" },
+        "kind": {
+          "enum": ["gate_release", "arrived_terminus", "reversed", "looped", "route_changed", "congestion_started", "congestion_ended",
+                   "bus_offline", "bus_online", "occupancy_spike", "dwell", "sim_reset", "network_reloaded", "ingest_error", "ingest_recovered", "publish"]
+        },
+        "busId": { "type": ["string", "null"] },
+        "routeCode": { "type": ["string", "null"] },
+        "segmentId": { "type": ["string", "null"] },
+        "message": { "type": "string" }
+      }
+    },
+    "Status": {
+      "type": "object",
+      "required": ["type", "sim", "publisher"],
+      "properties": {
+        "type": { "const": "status" },
+        "sim": { "type": "object" },
+        "publisher": { "type": "object" }
+      }
+    },
+    "Changed": {
+      "type": "object",
+      "required": ["type", "what"],
+      "properties": {
+        "type": { "const": "changed" },
+        "what": { "enum": ["config", "network"] },
+        "networkRevision": { "type": "integer" },
+        "by": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

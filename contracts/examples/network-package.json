@@ -1,0 +1,31 @@
+{
+  "package": {
+    "schemaVersion": "1.0",
+    "fixtureSet": "addis-curated-v1",
+    "measureUnit": "fraction",
+    "generatedAt": "2026-12-08T10:00:00Z",
+    "simulatorInstance": "local-dev-1",
+    "mode": "replace",
+    "revision": 57,
+    "generatedBy": "ob22a"
+  },
+  "stops": [
+    { "code": "stp_terminus_w", "name": "Terminus W", "location": { "lat": 9.015, "lon": 38.745 }, "isTerminus": true, "provenance": "CURATED", "addedBy": "ob22a" },
+    { "code": "stp_meskel", "name": "Meskel Square", "location": { "lat": 9.0105, "lon": 38.7582 }, "isTerminus": true, "provenance": "CURATED", "addedBy": "ob22a" }
+  ],
+  "routes": [
+    {
+      "code": "R1", "name": "Terminus W - Meskel", "direction": "outbound", "lengthM": 1478.2,
+      "geometry": { "type": "LineString", "coordinates": [[38.745, 9.015], [38.7578, 9.0108], [38.7582, 9.0105]] },
+      "provenance": "CURATED", "addedBy": "ob22a",
+      "stops": [ { "stopCode": "stp_terminus_w", "sequence": 1, "measure": 0.0 }, { "stopCode": "stp_meskel", "sequence": 2, "measure": 1.0 } ]
+    },
+    {
+      "code": "R1", "name": "Terminus W - Meskel", "direction": "inbound", "lengthM": 1478.2,
+      "geometry": { "type": "LineString", "coordinates": [[38.7582, 9.0105], [38.7578, 9.0108], [38.745, 9.015]] },
+      "provenance": "CURATED", "addedBy": "ob22a",
+      "stops": [ { "stopCode": "stp_meskel", "sequence": 1, "measure": 0.0 }, { "stopCode": "stp_terminus_w", "sequence": 2, "measure": 1.0 } ]
+    }
+  ],
+  "buses": [ { "busCode": "SYN-12", "routeCode": "R1", "active": true, "queueOrder": 1 } ]
+}

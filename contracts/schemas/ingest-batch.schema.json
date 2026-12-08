@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://velocity-bus.local/schemas/ingest-batch.schema.json",
+  "title": "IngestBatch",
+  "description": "One batch of vehicle states sent by the simulator to POST /internal/v1/ingest/positions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["batchId", "simulatorInstance", "sentAt", "measureUnit", "vehicles"],
+  "properties": {
+    "batchId": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Idempotency key. Retries reuse it." },
+    "simulatorInstance": { "type": "string", "minLength": 1 },
+    "sentAt": { "type": "string", "format": "date-time" },
+    "measureUnit": { "const": "fraction", "description": "measure is a 0..1 fraction of the route length in the direction of travel. Meters = measure * lengthM of that route." },
+    "vehicles": { "type": "array", "maxItems": 5000, "items": { "$ref": "#/$defs/VehicleState" } }
+  },
+  "$defs": {
+    "VehicleState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["busId", "routeCode", "direction", "lat", "lon", "measure", "speedMps", "occupancy", "operationalStatus", "observedAt"],
+      "properties": {
+        "busId": { "type": "string", "minLength": 1 },
+        "routeCode": { "type": "string", "minLength": 1 },
+        "direction": { "enum": ["outbound", "inbound"] },
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+        "measure": { "type": "number", "minimum": 0, "maximum": 1 },
+        "speedMps": { "type": "number", "minimum": 0 },
+        "occupancy": { "enum": ["LOW", "MEDIUM", "HIGH", "UNKNOWN"] },
+        "operationalStatus": { "enum": ["IN_SERVICE", "AT_TERMINUS", "OFFLINE"] },
+        "observedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}
