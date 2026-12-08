@@ -102,13 +102,15 @@ export default function MapView() {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(0);
-  const meta = useApp((s) => s.meta);
+  // Only "is meta loaded" matters here: a fresh meta object (after a reconnect) must not rebuild the map.
+  const hasMeta = useApp((s) => s.meta !== null);
   const [basemap, setBasemap] = useState<BasemapKey>(storedBasemap() ?? "light");
   const wantedBasemap = useRef<BasemapKey>(basemap);
   const dragRef = useRef<{ kind: "vertex" | "stop"; index?: number; stopId?: string } | null>(null);
 
   // ---- create the map once meta (center/zoom) is known
   useEffect(() => {
+    const meta = useApp.getState().meta;
     if (!el.current || !meta || mapRef.current) return;
     const fromConfig = meta.map.basemap in BASEMAPS ? (meta.map.basemap as BasemapKey) : "light";
     const initial = storedBasemap() ?? fromConfig;
@@ -145,7 +147,7 @@ export default function MapView() {
       map?.remove();
       mapRef.current = null;
     };
-  }, [meta]);
+  }, [hasMeta]);
 
   const switchBasemap = (key: BasemapKey) => {
     setBasemap(key);

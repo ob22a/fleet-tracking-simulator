@@ -1,19 +1,20 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { get } from "./api/client";
-import type { Meta, PublisherStatus, SimState } from "./api/types";
 import App from "./App";
-import { connectLive } from "./state/socket";
+import { connectLive, syncAll } from "./state/socket";
 import { useApp } from "./state/store";
 import "./styles.css";
 
-async function boot() {
-  const st = useApp.getState();
-  const [meta, sim, publisher] = await Promise.all([
-    get<Meta>("/meta"), get<SimState>("/sim/state"), get<PublisherStatus>("/ingest/status"),
-  ]);
-  st.set({ meta, sim, publisher });
-  await st.refreshNetwork();
+async function boot(attempt = 0) {
+  try {
+    await syncAll();
+  } catch (e) {
+    // Keep trying: the page may have been opened before the server finished starting.
+    if (attempt === 0) useApp.getState().toast("error", `Could not reach the simulator API: ${(e as Error).message} Retrying...`);
+    window.setTimeout(() => boot(attempt + 1), Math.min(1000 * (attempt + 1), 5000));
+    return;
+  }
+  if (attempt > 0) useApp.getState().toast("ok", "Connected to the simulator");
   connectLive();
 }
 
@@ -22,4 +23,4 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </StrictMode>,
 );
-boot().catch((e) => useApp.getState().toast("error", `Could not reach the simulator API: ${e.message}`));
+void boot();

@@ -1,9 +1,21 @@
 // Live stream client (contracts/asyncapi.yaml). Reconnects automatically.
 import { useApp } from "./store";
-import type { BusView, SegmentView, SimEvent } from "../api/types";
+import { get } from "../api/client";
+import type { BusView, Meta, PublisherStatus, SegmentView, SimEvent, SimState } from "../api/types";
 
 let ws: WebSocket | null = null;
 let retry = 0;
+let everConnected = false;
+
+/** Load everything the UI shows from the REST API (at start and after the server comes back). */
+export async function syncAll() {
+  const st = useApp.getState();
+  const [meta, sim, publisher] = await Promise.all([
+    get<Meta>("/meta"), get<SimState>("/sim/state"), get<PublisherStatus>("/ingest/status"),
+  ]);
+  st.set({ meta, sim, publisher });
+  await st.refreshNetwork();
+}
 let refreshTimer: number | undefined;
 
 function scheduleRefresh() {
@@ -17,6 +29,9 @@ export function connectLive() {
   ws.onopen = () => {
     retry = 0;
     useApp.getState().set({ connected: true });
+    // The server may have restarted with another network or config while we were away.
+    if (everConnected) syncAll().catch(() => undefined);
+    everConnected = true;
   };
   ws.onclose = () => {
     useApp.getState().set({ connected: false });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { describeError, get, patch, post } from "../../api/client";
+import { ApiError, describeError, get, patch, post } from "../../api/client";
 import type { BusView, ConfigView, SimEvent } from "../../api/types";
 import { STATE_COLORS, busColorKey } from "../../map/MapView";
 import { formatDistance, slice } from "../../map/geo";
@@ -157,14 +157,21 @@ function Inspector({ bus }: { bus: BusView }) {
   const [target, setTarget] = useState("");
   useEffect(() => {
     let alive = true;
-    const load = () => get<BusDetail>(`/sim/buses/${bus.busId}`).then((d) => alive && setDetail(d)).catch(() => undefined);
+    let t = 0;
+    const load = () => !useApp.getState().frame?.buses[bus.busId] ? undefined : get<BusDetail>(`/sim/buses/${bus.busId}`).then((d) => alive && setDetail(d)).catch((e) => {
+      // The bus was deleted (404): stop asking for it and close the inspector.
+      if (e instanceof ApiError && e.status === 404) {
+        window.clearInterval(t);
+        if (alive) set({ selectedBusId: null });
+      }
+    });
     load();
-    const t = setInterval(load, 2000);
+    t = window.setInterval(load, 2000);
     return () => {
       alive = false;
-      clearInterval(t);
+      window.clearInterval(t);
     };
-  }, [bus.busId]);
+  }, [bus.busId, set]);
   const act = async (body: Record<string, unknown>, msg: string) => {
     try {
       await post(`/sim/buses/${bus.busId}/actions`, body);
