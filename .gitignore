@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.hypothesis/
+
+# Node / UI
+node_modules/
+ui/dist/
+ui/.vite/
+e2e/test-results/
+e2e/playwright-report/
+
+# Local data, logs, secrets
+data/
+*.db
+*.db-journal
+*.log
+.env
+config/*.local.yaml
+
+# Local-only test helpers (never committed)
+local/
+mock_spring/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
