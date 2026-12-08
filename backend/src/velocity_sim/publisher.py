@@ -132,7 +132,7 @@ class IngestPublisher:
         self.status.update(lastBatchId=batch["batchId"], lastStatus=code, queueDepth=len(self.queue))
         if ok:
             self.status["sent"] += 1
-            self.status.update(state="ok", lastSentAt=_now_iso())
+            self.status.update(state="ok", lastSentAt=_now_iso(), lastError=None)
             if prev in ("retrying", "error", "rejected"):
                 self.on_event("ingest_recovered", "Live feed to Spring recovered")
                 self.status["lastError"] = None
