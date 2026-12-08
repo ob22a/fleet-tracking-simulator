@@ -6,7 +6,9 @@
   "type": "module",
   "description": "Browser checks for the simulator UI: draws routes on the map, adds stops and buses, runs the sim and takes screenshots.",
   "scripts": {
-    "test": "node scenario.mjs"
+    "test": "node scenario.mjs",
+    "layout": "node layout.mjs",
+    "adversarial": "node adversarial.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.50.0"

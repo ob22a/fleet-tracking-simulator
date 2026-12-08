@@ -183,6 +183,17 @@ backend/.venv/bin/velocity-sim --config config/my-scratch.local.yaml serve   # e
 cd e2e && npm install && SIM_URL=http://127.0.0.1:8099 npm test
 ```
 
+Two more browser checks fail on any console error or warning:
+
+- `npm run layout` (`e2e/layout.mjs`, same running simulator) opens the UI at six window sizes with
+  scrollbars visible, draws and cancels a route, visits every tab and resizes mid-session; it fails if
+  the page overflows or any panel keeps changing size while nothing happens.
+- `npm run adversarial` (`e2e/adversarial.mjs`) starts its own simulator on a scratch database (port
+  8097) and does what hurried users do: an empty network at 360×640 and 2560×1440, 200-character
+  Amharic names, double clicks and undo past empty while drawing, leaving for Live mid-draw,
+  play/step/speed/reset spam, double-clicking *Bring online*, deleting the bus being inspected, a
+  second tab editing, and a backend restart with the page open.
+
 ## Layout
 
 | Path | What |
