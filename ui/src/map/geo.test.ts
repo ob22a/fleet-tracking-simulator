@@ -26,3 +26,4 @@ describe("geo", () => {
     expect(haversine(line[2], q2)).toBeCloseTo(56, 0);
   });
 });
+

@@ -76,7 +76,14 @@ function Controls() {
         <span className="muted">tick {sim.tick} · seed {sim.seed}{sim.deterministic ? " · deterministic" : ""}</span>
         <span className="spacer" />
         <input className="seed" placeholder="seed" value={seed} onChange={(e) => setSeed(e.target.value)} />
-        <button className="ghost" onClick={() => call("/sim/reset", seed ? { seed: Number(seed) } : {})} title="Put every bus back in the start queue">Reset</button>
+        <button className="ghost" title="Put every bus back in the start queue" onClick={() => {
+          const t = seed.trim();
+          if (t && !/^-?\d{1,15}$/.test(t)) {
+            toast("error", "The seed must be a whole number (up to 15 digits), or empty for the configured one.");
+            return;
+          }
+          call("/sim/reset", t ? { seed: Number(t) } : {});
+        }}>Reset</button>
       </div>
     </div>
   );
@@ -100,7 +107,8 @@ function Stats({ buses }: { buses: BusView[] }) {
 
 function BusesTab({ buses }: { buses: BusView[] }) {
   const { routes, selectedBusId, set } = useApp();
-  const [route, setRoute] = useState("");
+  const [routeFilter, setRoute] = useState("");
+  const route = routes.some((r) => r.code === routeFilter) ? routeFilter : ""; // the route may have been deleted
   const [q, setQ] = useState("");
   const shown = buses
     .filter((b) => b.state !== "OFFLINE" && (!route || b.routeCode === route) && (!q || b.busId.toLowerCase().includes(q.toLowerCase())))
@@ -118,7 +126,8 @@ function BusesTab({ buses }: { buses: BusView[] }) {
           <input className="search grow" placeholder="Find bus" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {buses.length === 0 && <Empty>No buses running. Add buses in Curate → Buses.</Empty>}
-        <table className="bus-table">
+        {buses.length > 0 && shown.length === 0 && <Empty>No bus on the road matches. Offline buses are in the Offline tab.</Empty>}
+        {shown.length > 0 && <table className="bus-table">
           <thead><tr><th>Bus</th><th>State</th><th>Dir</th><th>Along</th><th>Speed</th></tr></thead>
           <tbody>
             {shown.map((b) => (
@@ -134,7 +143,7 @@ function BusesTab({ buses }: { buses: BusView[] }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table>}
       </Section>
     </>
   );

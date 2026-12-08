@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { patch } from "../api/client";
 import type { BusView, LonLat } from "../api/types";
 import { useApp } from "../state/store";
-import { BASEMAPS, BasemapKey } from "./basemaps";
+import { BASEMAPS, BasemapKey, loadBasemap } from "./basemaps";
 import { gateLanes, project, queueSpot, slice } from "./geo";
 
 type FC = GeoJSON.FeatureCollection;
@@ -93,45 +93,67 @@ function setData(map: MlMap, id: string, data: FC) {
   (map.getSource(id) as GeoJSONSource | undefined)?.setData(data);
 }
 
+function storedBasemap(): BasemapKey | null {
+  const k = localStorage.getItem("vsim.basemap");
+  return k && k in BASEMAPS ? (k as BasemapKey) : null; // ignore names from older versions
+}
+
 export default function MapView() {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(0);
   const meta = useApp((s) => s.meta);
-  const [basemap, setBasemap] = useState<BasemapKey>((localStorage.getItem("vsim.basemap") as BasemapKey) || "light");
+  const [basemap, setBasemap] = useState<BasemapKey>(storedBasemap() ?? "light");
+  const wantedBasemap = useRef<BasemapKey>(basemap);
   const dragRef = useRef<{ kind: "vertex" | "stop"; index?: number; stopId?: string } | null>(null);
 
   // ---- create the map once meta (center/zoom) is known
   useEffect(() => {
     if (!el.current || !meta || mapRef.current) return;
-    const initial = (localStorage.getItem("vsim.basemap") as BasemapKey) || meta.map.basemap || "light";
+    const fromConfig = meta.map.basemap in BASEMAPS ? (meta.map.basemap as BasemapKey) : "light";
+    const initial = storedBasemap() ?? fromConfig;
     setBasemap(initial);
-    const map = new maplibregl.Map({
-      container: el.current,
-      style: BASEMAPS[initial].style,
-      center: [meta.map.center.lon, meta.map.center.lat],
-      zoom: meta.map.zoom,
-      attributionControl: { compact: false },
-      doubleClickZoom: false,
+    wantedBasemap.current = initial;
+    let cancelled = false;
+    let map: MlMap | null = null;
+    loadBasemap(initial).then((style) => {
+      if (cancelled || !el.current) return;
+      map = new maplibregl.Map({
+        container: el.current,
+        style,
+        center: [meta.map.center.lon, meta.map.center.lat],
+        zoom: meta.map.zoom,
+        attributionControl: { compact: false },
+        doubleClickZoom: false,
+      });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+      map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
+      const m = map;
+      // The Streets style asks for a few icons its sprite does not have; draw nothing instead of warning per tile.
+      m.on("styleimagemissing", (e: { id: string }) => {
+        if (!m.hasImage(e.id)) m.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) });
+      });
+      m.on("style.load", () => {
+        addLayers(m);
+        setReady((n) => n + 1);
+      });
+      mapRef.current = m;
+      (window as any).__vsimMap = m; // used by the browser tests
     });
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
-    map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
-    map.on("style.load", () => {
-      addLayers(map);
-      setReady((n) => n + 1);
-    });
-    mapRef.current = map;
-    (window as any).__vsimMap = map; // used by the browser tests
     return () => {
-      map.remove();
+      cancelled = true;
+      map?.remove();
       mapRef.current = null;
     };
   }, [meta]);
 
   const switchBasemap = (key: BasemapKey) => {
     setBasemap(key);
+    wantedBasemap.current = key;
     localStorage.setItem("vsim.basemap", key);
-    mapRef.current?.setStyle(BASEMAPS[key].style);
+    loadBasemap(key).then((style) => {
+      if (wantedBasemap.current === key) mapRef.current?.setStyle(style); // a quicker later click wins
+    });
   };
 
   // ---- static layers: routes, stops, segments, drafts
