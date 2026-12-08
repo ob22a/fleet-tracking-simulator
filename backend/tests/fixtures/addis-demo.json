@@ -1,0 +1,178 @@
+{
+ "revision": 1,
+ "stops": [
+  {
+   "code": "stp_mexico",
+   "name": "Mexico Square",
+   "lat": 9.0103,
+   "lon": 38.7453,
+   "isTerminus": true
+  },
+  {
+   "code": "stp_legehar",
+   "name": "Legehar",
+   "lat": 9.0108,
+   "lon": 38.7552
+  },
+  {
+   "code": "stp_meskel",
+   "name": "Meskel Square",
+   "lat": 9.0107,
+   "lon": 38.7612,
+   "isTerminus": true
+  },
+  {
+   "code": "stp_piassa",
+   "name": "Piassa",
+   "lat": 9.0352,
+   "lon": 38.7519,
+   "isTerminus": true
+  },
+  {
+   "code": "stp_arat_kilo",
+   "name": "Arat Kilo",
+   "lat": 9.0335,
+   "lon": 38.7632
+  },
+  {
+   "code": "stp_bole",
+   "name": "Bole Medhanialem",
+   "lat": 8.9958,
+   "lon": 38.7864,
+   "isTerminus": true
+  }
+ ],
+ "routes": [
+  {
+   "code": "R1",
+   "name": "Mexico - Meskel",
+   "coordinates": [
+    [
+     38.7453,
+     9.0103
+    ],
+    [
+     38.75,
+     9.0106
+    ],
+    [
+     38.7552,
+     9.0108
+    ],
+    [
+     38.7585,
+     9.0109
+    ],
+    [
+     38.7612,
+     9.0107
+    ]
+   ],
+   "stops": [
+    "stp_mexico",
+    "stp_legehar",
+    "stp_meskel"
+   ],
+   "segments": [
+    {
+     "id": "seg_legehar",
+     "fromPos": 0.45,
+     "toPos": 0.75,
+     "congestionLikelihood": 0.4,
+     "speedFactorWhenCongested": 0.4,
+     "holdTicksMin": 3,
+     "holdTicksMax": 8
+    }
+   ]
+  },
+  {
+   "code": "R2",
+   "name": "Meskel - Piassa",
+   "coordinates": [
+    [
+     38.7612,
+     9.0107
+    ],
+    [
+     38.762,
+     9.017
+    ],
+    [
+     38.7632,
+     9.0335
+    ],
+    [
+     38.757,
+     9.0345
+    ],
+    [
+     38.7519,
+     9.0352
+    ]
+   ],
+   "stops": [
+    "stp_meskel",
+    "stp_arat_kilo",
+    "stp_piassa"
+   ]
+  },
+  {
+   "code": "R3",
+   "name": "Meskel - Bole",
+   "coordinates": [
+    [
+     38.7612,
+     9.0107
+    ],
+    [
+     38.77,
+     9.006
+    ],
+    [
+     38.779,
+     9.0
+    ],
+    [
+     38.7864,
+     8.9958
+    ]
+   ],
+   "stops": [
+    "stp_meskel",
+    "stp_bole"
+   ]
+  }
+ ],
+ "buses": [
+  {
+   "code": "SYN-10",
+   "routeCode": "R1",
+   "queueOrder": 1
+  },
+  {
+   "code": "SYN-11",
+   "routeCode": "R1",
+   "queueOrder": 2
+  },
+  {
+   "code": "SYN-12",
+   "routeCode": "R1",
+   "queueOrder": 3
+  },
+  {
+   "code": "SYN-13",
+   "routeCode": "R2",
+   "queueOrder": 1
+  },
+  {
+   "code": "SYN-14",
+   "routeCode": "R2",
+   "queueOrder": 2
+  },
+  {
+   "code": "SYN-15",
+   "routeCode": "R3",
+   "queueOrder": 1
+  }
+ ]
+}
