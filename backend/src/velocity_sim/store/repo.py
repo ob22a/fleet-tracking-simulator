@@ -14,8 +14,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine, event, func, select
+from sqlalchemy import create_engine, event, func, select, text
 from sqlalchemy.engine import Engine as SAEngine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
 from ..config.models import BusKnobs
@@ -51,11 +52,30 @@ class NetworkStore:
         self.engine: SAEngine = create_engine(self.url, **kwargs)
         if self.url.startswith("sqlite"):
             event.listen(self.engine, "connect", _sqlite_pragmas)
-        Base.metadata.create_all(self.engine)
+        self._create_schema()
         self.Session = sessionmaker(self.engine, expire_on_commit=False)
-        with self.session() as s:
-            if s.get(Meta, "schema_version") is None:
-                s.add(Meta(key="schema_version", value=str(SCHEMA_VERSION)))
+        try:
+            with self.session() as s:
+                if s.get(Meta, "schema_version") is None:
+                    s.add(Meta(key="schema_version", value=str(SCHEMA_VERSION)))
+        except IntegrityError:  # another simulator process wrote it first
+            pass
+
+    def _create_schema(self) -> None:
+        """Create the tables. Teammates may start several simulators on one shared PostgreSQL at the same moment,
+        so serialise the DDL with an advisory lock (CREATE TABLE races otherwise fail with duplicate-key errors)."""
+        if self.engine.dialect.name != "postgresql":
+            Base.metadata.create_all(self.engine)
+            return
+        with self.engine.connect() as conn:
+            conn.execute(text("SELECT pg_advisory_lock(7272740001)"))
+            try:
+                Base.metadata.create_all(conn)
+                conn.commit()
+            finally:
+                conn.rollback()
+                conn.execute(text("SELECT pg_advisory_unlock(7272740001)"))
+                conn.commit()
 
     @staticmethod
     def _normalise(url: str, base_dir: Path | None) -> str:

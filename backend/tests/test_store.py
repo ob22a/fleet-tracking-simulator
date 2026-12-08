@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from velocity_sim.errors import ProblemError
@@ -130,3 +132,15 @@ def test_runtime_network_matches_store(store):
     assert net.revision == store.revision()
     r = net.routes["R1"]
     assert len(r.stops) == 2 and len(r.segments) == 1 and [b.code for b in net.buses] == ["R1-01", "R1-02"]
+
+
+@pytest.mark.skipif(not os.environ.get("VSIM_TEST_POSTGRES_URL"), reason="needs VSIM_TEST_POSTGRES_URL")
+def test_several_simulators_can_start_on_one_empty_postgres_at_once(new_store_url):
+    """Teammates starting their simulators together must not crash on the table creation race."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    url = new_store_url()
+    with ThreadPoolExecutor(6) as pool:
+        stores = list(pool.map(lambda _: NetworkStore(url), range(6)))
+    stores[0].create_route({"coordinates": LINE}, "a")
+    assert all(len(st.list_routes()) == 1 for st in stores)
