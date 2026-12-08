@@ -685,6 +685,10 @@ class NetworkStore:
         if mode not in ("merge", "replace"):
             raise invalid("mode must be 'merge' or 'replace'")
         rep = self.check_import(pkg, mode)
+        if dry_run and rep.errors:  # a check is an answer, not a failed request
+            return {"ok": False, "dryRun": True, "imported": {"stops": 0, "routes": 0, "buses": 0, "segments": 0},
+                    "errors": [f"{e['where']}: {e['message']}" for e in rep.errors],
+                    "warnings": [f"{w['where']}: {w['message']}" for w in rep.warnings]}
         if rep.errors:
             n = len(rep.errors)
             raise invalid(f"The file has {n} problem{'s' if n > 1 else ''}; nothing was imported. "
@@ -694,7 +698,7 @@ class NetworkStore:
                   "segments": sum(len(r.get("conditions") or []) for r in routes_in)}
         warnings = [f"{w['where']}: {w['message']}" for w in rep.warnings]
         if dry_run:
-            return {"imported": counts, "warnings": warnings, "dryRun": True}
+            return {"ok": True, "dryRun": True, "imported": counts, "errors": [], "warnings": warnings}
         who = (author or "unknown")[:80]
         with self.session() as s:
             if mode == "replace":
@@ -752,7 +756,7 @@ class NetworkStore:
             s.add(AuditEntry(author=who, action="import", entity="network", summary=(
                 f"Imported a network file ({mode}): {counts['stops']} stops, {counts['routes']} routes, "
                 f"{counts['buses']} buses")))
-        return {"imported": counts, "warnings": warnings}
+        return {"ok": True, "imported": counts, "warnings": warnings}
 
 
 def mask_url(url: str) -> str:

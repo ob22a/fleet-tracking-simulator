@@ -143,6 +143,11 @@ def _cmd_import_network(args: argparse.Namespace) -> int:
             if v.get("severity") == "error":
                 print(f"  - {v['message']}", file=sys.stderr)
         return 1
+    if not result["ok"]:
+        print(f"error: the file has {len(result['errors'])} problem(s); nothing would be imported", file=sys.stderr)
+        for e in result["errors"]:
+            print(f"  - {e}", file=sys.stderr)
+        return 1
     c = result["imported"]
     verb = "would import" if args.dry_run else f"imported into {mask_url(store.url)} ({args.mode})"
     print(f"{verb}: {c['stops']} stops, {c['routes']} routes, {c['segments']} congestion segments, {c['buses']} buses")

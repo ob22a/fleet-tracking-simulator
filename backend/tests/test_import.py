@@ -134,6 +134,8 @@ def test_cli_reports_problems_and_bad_json(tmp_path, capsys):
     db = f"sqlite:///{tmp_path / 'a.db'}"
     assert main(["--config", str(cfg), "import-network", str(f), "--store", db]) == 1
     assert "buses[0].routeCode: route 'R9' is not in the file" in capsys.readouterr().err
+    assert main(["--config", str(cfg), "import-network", str(f), "--store", db, "--dry-run"]) == 1
+    assert "nothing would be imported" in capsys.readouterr().err
     f.write_text("{not json")
     assert main(["--config", str(cfg), "import-network", str(f), "--store", db]) == 2
     assert main(["--config", str(cfg), "import-network", str(tmp_path / "missing.json"), "--store", db]) == 2
@@ -151,6 +153,8 @@ def test_api_import_reports_every_problem(tmp_path, new_store_url):
         assert r.status_code == 422 and r.headers["content-type"].startswith("application/problem+json")
         msgs = [v["message"] for v in r.json()["violations"]]
         assert len(msgs) == 2 and "2 problems" in r.json()["detail"]
+        r = c.post("/api/v1/network/import", json={"package": bad, "dryRun": True})
+        assert r.status_code == 200 and r.json()["ok"] is False and len(r.json()["errors"]) == 2
         r = c.post("/api/v1/network/import", json={"package": good_package(), "dryRun": True})
         assert r.status_code == 200 and r.json()["dryRun"] and c.get("/api/v1/routes").json() == []
         r = c.post("/api/v1/network/import", json={"package": good_package()})

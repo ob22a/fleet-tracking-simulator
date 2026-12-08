@@ -3,7 +3,7 @@ import { ApiError, describeError, post } from "../../api/client";
 import { useApp } from "../../state/store";
 import { Modal } from "../../components/ui";
 
-interface ImportResult { imported: Record<string, number>; warnings: string[]; dryRun?: boolean }
+interface ImportResult { ok: boolean; imported: Record<string, number>; warnings: string[]; errors?: string[]; dryRun?: boolean }
 type Mode = "merge" | "replace";
 
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -23,7 +23,9 @@ export function ImportButton({ label = "Import file…", className }: { label?: 
     setPreview(null);
     setProblems(null);
     try {
-      setPreview(await post<ImportResult>("/network/import", { package: pkg, mode: m, dryRun: true }));
+      const r = await post<ImportResult>("/network/import", { package: pkg, mode: m, dryRun: true });
+      if (r.ok) setPreview(r);
+      else setProblems(r.errors ?? ["The file cannot be imported."]);
     } catch (e) {
       const v = e instanceof ApiError ? (e.body?.violations as { message: string; severity: string }[] | undefined) : undefined;
       setProblems(v?.length ? v.filter((x) => x.severity === "error").map((x) => x.message) : [describeError(e)]);
