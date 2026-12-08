@@ -7,8 +7,8 @@ LINE = [[38.7453, 9.0103], [38.7552, 9.0108], [38.7612, 9.0107]]
 
 
 @pytest.fixture
-def store(tmp_path):
-    return NetworkStore(f"sqlite:///{tmp_path}/t.db")
+def store(new_store_url):
+    return NetworkStore(new_store_url())
 
 
 def test_route_creates_termini_and_attaches_nearby_stops(store):
@@ -105,7 +105,7 @@ def test_validation_reports_problems(store):
     assert "route.no_buses" in codes
 
 
-def test_export_import_roundtrip(store, tmp_path):
+def test_export_import_roundtrip(store, new_store_url):
     store.create_stop({"name": "Legehar", "lat": 9.0109, "lon": 38.7552}, "a")
     store.create_route({"coordinates": LINE, "name": "Mexico - Meskel"}, "a")
     store.create_segment({"routeCode": "R1", "fromPos": 0.4, "toPos": 0.7, "congestionLikelihood": 0.3}, "a")
@@ -114,7 +114,7 @@ def test_export_import_roundtrip(store, tmp_path):
     assert [r["direction"] for r in pkg["routes"]] == ["outbound", "inbound"]
     inbound = pkg["routes"][1]
     assert inbound["stops"][0]["stopCode"] == "stp_r1_end" and inbound["stops"][0]["measure"] == 0
-    other = NetworkStore(f"sqlite:///{tmp_path}/o.db")
+    other = NetworkStore(new_store_url())
     counts = other.import_package(pkg, "b", "replace")
     assert counts == {"stops": 3, "routes": 1, "buses": 2, "segments": 1}
     again = other.export_package(fixture_set="t", instance="i", author="a", include_conditions=True)

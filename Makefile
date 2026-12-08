@@ -2,7 +2,7 @@
 PY := backend/.venv/bin/python
 CONFIG ?= config/simulator.config.yaml
 
-.PHONY: help setup setup-backend setup-ui dev serve ui-dev build-ui test test-backend test-ui lint e2e generate check
+.PHONY: help setup setup-backend setup-ui dev serve ui-dev build-ui test test-backend test-postgres test-ui lint e2e generate check
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-16s %s\n", $$1, $$2}'
@@ -28,6 +28,9 @@ test: test-backend test-ui ## run all unit/integration tests
 
 test-backend:
 	cd backend && .venv/bin/pytest -q
+
+test-postgres: ## run the store and API tests against PostgreSQL (needs VSIM_TEST_POSTGRES_URL, see docs/shared-database.md)
+	cd backend && .venv/bin/pip install -q -e ".[postgres]" && .venv/bin/pytest -q tests/test_store.py tests/test_api.py
 
 test-ui:
 	cd ui && npm test --silent

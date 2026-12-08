@@ -31,6 +31,16 @@ Tables are created automatically on first start. Each teammate can open the cura
 shared database. The machine that runs the live simulation picks up changes within about a second,
 because it watches the network revision (see below).
 
+Check your database before the team relies on it. The store and API tests can run unchanged against
+PostgreSQL (each test creates and drops its own throw-away database, so the user needs `CREATEDB`):
+
+```bash
+export VSIM_TEST_POSTGRES_URL=postgresql+psycopg://velocity:secret@localhost:5432/postgres
+make test-postgres
+```
+
+These tests pass against PostgreSQL 19 (beta) as well as SQLite.
+
 Things to agree on as a team:
 
 | Topic | Suggestion |

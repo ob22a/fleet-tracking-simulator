@@ -104,6 +104,7 @@ check("map renders Addis Ababa basemap", await page.evaluate(() => {
   return Math.abs(c.lat - 9.01) < 0.05 && Math.abs(c.lng - 38.76) < 0.05;
 }));
 
+await shot("00-empty-network");
 for (const c of corridors) {
   // keep click points at least 35 m apart so a click never lands on the previous vertex
   const clicks = [c.clicks[0]];
@@ -339,6 +340,79 @@ await page.click("text=Discard");
 await page.waitForTimeout(400);
 check("config discard clears runtime changes", !(await api("GET", "/config")).unsaved);
 await page.click('[data-testid="play"]');
+
+// ---- route change: ask a running R4 bus to switch to R3 at its terminus (shared Meskel Square end)
+await tab("buses");
+await page.waitForTimeout(500);
+const mover = (await api("GET", "/sim/buses")).find((b) => b.routeCode === "R4" && b.state === "RUNNING");
+await page.locator(".bus-table tr", { hasText: mover.busId }).first().click();
+await page.waitForTimeout(500);
+await page.selectOption(".section select", { label: "R3 Meskel Square – Bole" });
+await page.click("text=Apply");
+await page.waitForTimeout(600);
+const pend = (await api("GET", "/sim/buses")).find((b) => b.busId === mover.busId);
+check("route change is accepted and shown as pending", pend.pendingRouteCode === "R3", `${pend.routeCode} -> ${pend.pendingRouteCode}`);
+await page.click('.speed >> text="20×"');
+let switched = null;
+for (let i = 0; i < 90 && !switched; i++) {
+  await sleep(1000);
+  const b = (await api("GET", "/sim/buses")).find((x) => x.busId === mover.busId);
+  if (b.routeCode === "R3") switched = b;
+}
+check("bus switches to R3 at the terminus and queues at its gate", !!switched, switched ? `${switched.state} ${switched.direction}` : "never switched");
+const rcEvents = (await api("GET", "/sim/events?limit=2000")).filter((e) => e.kind === "route_changed" && e.busId === mover.busId);
+check("route_changed event was logged", rcEvents.length > 0);
+await page.click('.speed >> text="1×"');
+
+// ---- drag a stop on the map (curate mode)
+await page.click("text=Curate network");
+await tab("stops");
+const r2 = (await api("GET", "/routes")).find((r) => r.code === "R2");
+const stadium = (await api("GET", "/stops")).find((x) => x.name === "Stadium");
+await fit(r2.coordinates);
+const [sx, sy] = await screen([stadium.lon, stadium.lat]);
+await page.mouse.move(sx, sy);
+await page.mouse.down();
+await page.mouse.move(sx + 3, sy + 3, { steps: 3 });
+await page.mouse.move(sx + 7, sy + 5, { steps: 3 });
+await page.mouse.up();
+await page.waitForTimeout(800);
+const moved = (await api("GET", "/stops")).find((x) => x.id === stadium.id);
+check("dragging a stop moves it and keeps it on its route", haversine([moved.lon, moved.lat], [stadium.lon, stadium.lat]) > 3 && moved.routes.includes("R2"),
+  `${haversine([moved.lon, moved.lat], [stadium.lon, stadium.lat]).toFixed(1)} m, routes ${moved.routes}`);
+
+// ---- export / import round trip must not duplicate anything
+const before = { stops: (await api("GET", "/stops")).length, routes: (await api("GET", "/routes")).length, buses: (await api("GET", "/buses")).length };
+const pkg = await api("GET", "/network/export?includeConditions=true");
+const imp = await api("POST", "/network/import", { package: pkg, mode: "merge" });
+const after = { stops: (await api("GET", "/stops")).length, routes: (await api("GET", "/routes")).length, buses: (await api("GET", "/buses")).length };
+check("export then merge-import changes nothing", JSON.stringify(before) === JSON.stringify(after), `${JSON.stringify(before)} vs ${JSON.stringify(after)} ${JSON.stringify(imp)}`);
+
+// ---- same seed, same run
+await api("POST", "/sim/pause");
+const fingerprint = async () => (await api("GET", "/sim/buses")).map((b) => `${b.busId}|${b.routeCode}|${b.direction}|${b.state}|${b.measure}`).join(";");
+await api("POST", "/sim/reset", { seed: 5 });
+await api("POST", "/sim/step", { ticks: 300 });
+const run1 = await fingerprint();
+await api("POST", "/sim/reset", { seed: 5 });
+await api("POST", "/sim/step", { ticks: 300 });
+const run2 = await fingerprint();
+await api("POST", "/sim/reset", { seed: 6 });
+await api("POST", "/sim/step", { ticks: 300 });
+const run3 = await fingerprint();
+check("same seed gives an identical run, another seed differs", run1 === run2 && run1 !== run3);
+
+// ---- deleting a route with buses while the sim runs
+await api("POST", "/sim/resume");
+const t0 = (await api("GET", "/sim/state")).tick;
+const busesBefore = (await api("GET", "/sim/state")).buses;
+const r4 = (await api("GET", "/routes")).find((r) => r.code === "R4");
+await api("DELETE", `/routes/${r4.id}`);
+await sleep(3500);
+const stAfter = await api("GET", "/sim/state");
+check("deleting a route removes its buses and the simulation keeps ticking",
+  stAfter.routes === 3 && stAfter.buses < busesBefore && stAfter.tick > t0,
+  `${stAfter.routes} routes, ${stAfter.buses} buses (was ${busesBefore}), tick ${t0} -> ${stAfter.tick}`);
 
 check("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();

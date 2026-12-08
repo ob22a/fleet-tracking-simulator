@@ -21,7 +21,7 @@ def received():
 
 
 @pytest.fixture
-def client(tmp_path, repo_root, received):
+def client(tmp_path, repo_root, received, new_store_url):
     cfg = tmp_path / "config" / "simulator.config.yaml"
     cfg.parent.mkdir()
     cfg.write_text("simulation:\n  autoStart: false\n  tickSeconds: 1\ningest:\n  enabled: true\n  token: t0k\n")
@@ -36,7 +36,7 @@ def client(tmp_path, repo_root, received):
         received["positions"].append(body)
         return httpx.Response(202, json={"batchId": body["batchId"], "accepted": len(body["vehicles"])})
 
-    app = create_app(cfg, store_url=f"sqlite:///{tmp_path}/api.db", transport=httpx.MockTransport(handler), ui_dist=None)
+    app = create_app(cfg, store_url=new_store_url(), transport=httpx.MockTransport(handler), ui_dist=None)
     with TestClient(app) as c:
         yield c
 
@@ -146,10 +146,10 @@ def test_websocket_stream_messages_follow_contract(client, repo_root):
         assert "tick" in kinds
 
 
-def test_admin_token_guards_writes(tmp_path):
+def test_admin_token_guards_writes(tmp_path, new_store_url):
     cfg = tmp_path / "c.yaml"
     cfg.write_text("server:\n  adminToken: s3cret\nsimulation:\n  autoStart: false\n")
-    app = create_app(cfg, store_url=f"sqlite:///{tmp_path}/x.db", run_loop=False, ui_dist=None)
+    app = create_app(cfg, store_url=new_store_url(), run_loop=False, ui_dist=None)
     with TestClient(app) as c:
         assert c.post("/api/v1/routes", json={"coordinates": LINE}).status_code == 401
         assert c.post("/api/v1/routes", json={"coordinates": LINE}, headers={"X-Admin-Token": "s3cret"}).status_code == 201
