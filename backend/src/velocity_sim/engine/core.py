@@ -183,6 +183,10 @@ class Engine:
                 continue
             bus.bus = b
             bus.knobs = self.config.knobs_for(code, b.overrides)
+            if bus.route_code in keep_routes and b.route_code == bus.route_code and bus.on_track:
+                # stops may have been added or moved: point at the next stop ahead of the bus
+                stops = network.routes[bus.route_code].stops_in_direction(bus.direction)
+                bus.next_stop_idx = next((i for i, (m, _) in enumerate(stops) if m > bus.measure + 1e-9), len(stops))
             if bus.route_code not in keep_routes or b.route_code != bus.route_code:
                 self._remove_from_queues(code)
                 bus.route_code = b.route_code

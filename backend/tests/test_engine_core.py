@@ -184,3 +184,34 @@ def test_view_has_contract_fields():
     v = eng.bus_view(eng.buses["B"])
     assert v["queuePosition"] == 1 and v["gateReleaseInSeconds"] is not None
     assert v["operationalStatus"] == "AT_TERMINUS"
+
+
+def test_network_reload_keeps_buses_moving_and_picks_up_new_stops():
+    """Someone adds stops while a bus drives: it keeps going, stops at the one ahead and ignores the one behind."""
+    from velocity_sim.engine import NetworkRT
+
+    route = straight_route(length_m=3000)
+    eng = make_engine([route], [_bus("A")], {"queueing": {"enabled": False}, "defaults": {"baseSpeedMps": 10}})
+    eng.step(20)
+    bus = eng.buses["A"]
+    m_before = bus.measure
+    assert bus.state == RUNNING and 0 < m_before < 0.5
+    stop_pos = m_before + 0.1
+    reloaded = NetworkRT.from_dict({
+        "routes": [{**route, "stops": [{"stopCode": "BEHIND", "pos": m_before - 0.05}, {"stopCode": "NEW", "pos": stop_pos}]}],
+        "buses": [_bus("A")],
+        "stops": [],
+    })
+    eng.config = eng.config.model_copy(update={"defaults": eng.config.defaults.model_copy(
+        update={"dwell_seconds_mean": 30.0})})
+    eng.apply_config(eng.config)
+    eng.load_network(reloaded)
+    assert eng.buses["A"].state == RUNNING and eng.buses["A"].measure == pytest.approx(m_before)
+    assert eng.buses["A"].next_stop_idx == 1  # the stop behind the bus is not visited
+    seen, last = set(), m_before
+    for _ in range(40):  # 40 ticks x 50 m is well short of the route end
+        eng.step()
+        assert eng.buses["A"].measure >= last - 1e-12  # never jumps backwards to a new stop
+        last = eng.buses["A"].measure
+        seen.add(eng.buses["A"].state)
+    assert "DWELLING" in seen
