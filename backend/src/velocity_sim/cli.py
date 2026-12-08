@@ -27,13 +27,14 @@ def _cmd_config_docs(args: argparse.Namespace) -> int:
 
 def _cmd_config_check(args: argparse.Namespace) -> int:
     from .config import ConfigManager
+    from .store import mask_url
 
     try:
         cfg = ConfigManager(args.config).config
     except Exception as exc:  # noqa: BLE001 - report any validation error to the user
         print(f"config INVALID: {exc}", file=sys.stderr)
         return 1
-    print(f"config OK (profile={cfg.profile}, seed={cfg.simulation.seed}, store={cfg.store.url})")
+    print(f"config OK (profile={cfg.profile}, seed={cfg.simulation.seed}, store={mask_url(cfg.store.url)})")
     return 0
 
 

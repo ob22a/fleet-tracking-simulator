@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -23,12 +24,24 @@ from ..errors import ProblemError, invalid, violation
 from ..paths import DEFAULT_CONFIG, REPO_ROOT, UI_DIST
 from ..publisher import publish_network
 from ..runner import SimRunner
-from ..store import NetworkStore
+from ..store import NetworkStore, mask_url
 from . import schemas as S
 
 
 def _problem(exc: ProblemError) -> JSONResponse:
     return JSONResponse(exc.body(), status_code=exc.status, media_type="application/problem+json")
+
+
+def redact_config(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Copy of a config dict that is safe to show to anyone who can open the UI: no tokens, no database password."""
+    out = copy.deepcopy(cfg)
+    if isinstance(out.get("ingest"), dict) and out["ingest"].get("token"):
+        out["ingest"]["token"] = "***"
+    if isinstance(out.get("server"), dict) and out["server"].get("adminToken"):
+        out["server"]["adminToken"] = "***"
+    if isinstance(out.get("store"), dict) and out["store"].get("url"):
+        out["store"]["url"] = mask_url(out["store"]["url"])
+    return out
 
 
 def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: str | None = None,
@@ -362,8 +375,8 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
 
     # --------------------------------------------------------------- config
     def _config_view() -> dict[str, Any]:
-        return {"effective": cfgm.config.model_dump(by_alias=True, mode="json"), "origins": cfgm.origins(),
-                "runtime": cfgm.runtime, "path": str(cfgm.path) if cfgm.path else None,
+        return {"effective": redact_config(cfgm.config.model_dump(by_alias=True, mode="json")), "origins": cfgm.origins(),
+                "runtime": redact_config(cfgm.runtime), "path": str(cfgm.path) if cfgm.path else None,
                 "unsaved": bool(cfgm.runtime)}
 
     @api.get("/config", tags=["config"])

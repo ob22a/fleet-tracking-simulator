@@ -185,3 +185,20 @@ def test_changing_tick_length_does_not_move_the_clock(client):
     t3 = client.post("/api/v1/sim/step", json={"ticks": 2}).json()["simTime"]
     from datetime import datetime
     assert (datetime.fromisoformat(t3.replace("Z", "+00:00")) - datetime.fromisoformat(t2.replace("Z", "+00:00"))).total_seconds() == 10
+
+
+def test_config_view_never_exposes_secrets(tmp_path, new_store_url):
+    cfg = tmp_path / "c.yaml"
+    cfg.write_text("simulation:\n  autoStart: false\nserver:\n  adminToken: s3cret-admin\ningest:\n  token: s3cret-ingest\n")
+    app = create_app(cfg, store_url=new_store_url(), run_loop=False, ui_dist=None)
+    with TestClient(app) as c:
+        h = {"X-Admin-Token": "s3cret-admin"}
+        c.patch("/api/v1/config", json={"queueing": {"minHeadwaySeconds": 45}}, headers=h)
+        for r in (c.get("/api/v1/config"), c.patch("/api/v1/config", json={"simulation": {"seed": 3}}, headers=h)):
+            assert "s3cret" not in r.text
+            body = r.json()["effective"]
+            assert body["ingest"]["token"] == "***" and body["server"]["adminToken"] == "***"
+    from velocity_sim.store import mask_url
+
+    assert "hunter2" not in mask_url("postgresql+psycopg://velocity:hunter2@db.example.com:5432/velocity_sim")
+    assert mask_url("sqlite:///data/x.db") == "sqlite:///data/x.db"

@@ -16,6 +16,7 @@ from typing import Any
 
 from sqlalchemy import create_engine, event, func, select, text
 from sqlalchemy.engine import Engine as SAEngine
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
@@ -712,6 +713,14 @@ class NetworkStore:
             s.add(AuditEntry(author=author, action="import", entity="network", summary=(
                 f"Imported package ({mode}): {counts['stops']} stops, {counts['routes']} routes, {counts['buses']} buses")))
         return counts
+
+
+def mask_url(url: str) -> str:
+    """Database URL with the password replaced, for logs and the UI."""
+    try:
+        return make_url(url).render_as_string(hide_password=True)
+    except Exception:  # noqa: BLE001 - not a URL SQLAlchemy understands: show nothing rather than risk a secret
+        return "***"
 
 
 def _sqlite_pragmas(dbapi_conn: Any, _record: Any) -> None:
