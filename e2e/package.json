@@ -1,0 +1,14 @@
+{
+  "name": "velocity-sim-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "author": "ob22a",
+  "type": "module",
+  "description": "Browser checks for the simulator UI: draws routes on the map, adds stops and buses, runs the sim and takes screenshots.",
+  "scripts": {
+    "test": "node scenario.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}
