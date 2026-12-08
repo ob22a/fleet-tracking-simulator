@@ -483,6 +483,50 @@
         }
       }
     },
+    "/api/v1/routes/check": {
+      "post": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Check Route",
+        "description": "Check a drawn path before saving it: its length and whether it duplicates an existing route.",
+        "operationId": "check_route_api_v1_routes_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Check Route Api V1 Routes Check Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/routes/{key}": {
       "get": {
         "tags": [
@@ -2859,6 +2903,40 @@
         "type": "object",
         "title": "ResetIn"
       },
+      "RouteCheckIn": {
+        "properties": {
+          "coordinates": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "maxItems": 20000,
+            "minItems": 2,
+            "title": "Coordinates"
+          },
+          "excludeRoute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excluderoute",
+            "description": "Id or code of the route being edited (not its own duplicate)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "coordinates"
+        ],
+        "title": "RouteCheckIn"
+      },
       "RouteIn": {
         "properties": {
           "coordinates": {
@@ -2869,6 +2947,7 @@
               "type": "array"
             },
             "type": "array",
+            "maxItems": 20000,
             "minItems": 2,
             "title": "Coordinates",
             "description": "[[lon, lat], ...] start -> end"
@@ -2919,7 +2998,8 @@
           "startName": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -2930,7 +3010,8 @@
           "endName": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -2981,6 +3062,7 @@
                   "type": "array"
                 },
                 "type": "array",
+                "maxItems": 20000,
                 "minItems": 2
               },
               {
@@ -3191,6 +3273,7 @@
           },
           "notes": {
             "type": "string",
+            "maxLength": 2000,
             "title": "Notes",
             "default": ""
           }
@@ -3284,7 +3367,8 @@
           "notes": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 2000
               },
               {
                 "type": "null"

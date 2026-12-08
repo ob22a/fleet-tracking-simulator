@@ -28,16 +28,28 @@ export function setAdminToken(tok: string) {
 export async function api<T = any>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (authorName) headers["X-Author"] = authorName;
+  // HTTP headers only carry Latin-1, so names such as "አበበ" are sent percent-encoded (the server decodes them)
+  if (authorName) headers["X-Author"] = encodeURIComponent(authorName);
   if (adminToken) headers["X-Admin-Token"] = adminToken;
-  const res = await fetch(`/api/v1${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, { detail: "Cannot reach the simulator. Is it still running?" });
+  }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
-  const data = text ? JSON.parse(text) : undefined;
+  let data: any;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    // e.g. a proxy error page while the simulator restarts
+    data = { detail: `The simulator answered with HTTP ${res.status} and no JSON. Is it still running?` };
+  }
   if (res.status === 401 && !retried) {
     // the server was started with server.adminToken: ask once, remember it in this browser, retry
     const tok = window.prompt("This simulator needs an admin token for changes. Enter it:", "");

@@ -223,3 +223,23 @@ def test_step_burst_never_sends_future_timestamps_and_clock_recovers(client, rec
     now = datetime.fromisoformat(client.get("/api/v1/sim/state").json()["simTime"].replace("Z", "+00:00"))
     assert abs((now - datetime.now(UTC)).total_seconds()) < 5
     client.post("/api/v1/sim/pause")
+
+
+def test_route_check_reports_duplicates_without_saving(client):
+    client.post("/api/v1/routes", json={"coordinates": LINE})
+    shifted = [[x, y + 0.00005] for x, y in LINE]
+    r = client.post("/api/v1/routes/check", json={"coordinates": shifted})
+    assert r.status_code == 200 and r.json()["duplicateOf"]["code"] == "R1"
+    assert client.post("/api/v1/routes/check", json={"coordinates": LINE, "excludeRoute": "R1"}).json()["duplicateOf"] is None
+    assert client.post("/api/v1/routes/check", json={"coordinates": [LINE[0], LINE[0]]}).status_code == 422
+    assert len(client.get("/api/v1/routes").json()) == 1
+
+
+def test_author_names_in_any_script_are_recorded(client):
+    from urllib.parse import quote
+
+    r = client.post("/api/v1/stops", json={"lat": 9.01, "lon": 38.75, "name": "መስቀል አደባባይ"},
+                    headers={"X-Author": quote("አበበ ቢቂላ")})
+    assert r.status_code == 201 and r.json()["createdBy"] == "አበበ ቢቂላ"
+    r = client.post("/api/v1/stops", json={"lat": 9.02, "lon": 38.75}, headers={"X-Author": "x" * 500})
+    assert r.json()["createdBy"] == "x" * 80

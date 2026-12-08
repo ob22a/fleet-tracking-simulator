@@ -298,6 +298,13 @@ class NetworkStore:
                         "lengthRatio": round(ratio, 3)}
         return best
 
+    def check_route_path(self, coords: Any, exclude: str | None = None) -> dict[str, Any]:
+        """Would this path be accepted? Reports its length and a near-identical existing route, without saving."""
+        line = self._line(coords)
+        with self.session() as s:
+            ex = self._get(s, Route, exclude, "route").id if exclude else None
+            return {"lengthM": round(line.length_m, 1), "duplicateOf": self.find_duplicate(s, line, exclude_id=ex)}
+
     def create_route(self, data: dict[str, Any], author: str) -> dict[str, Any]:
         line = self._line(data.get("coordinates"))
         with self.session() as s:

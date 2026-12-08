@@ -9,6 +9,7 @@ import json
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request, WebSocket, WebSocketDisconnect
@@ -81,7 +82,8 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
 
     # ------------------------------------------------------------ dependencies
     def author(x_author: str | None = Header(None, alias="X-Author", description="Who is making the change.")) -> str:
-        name = (x_author or "").strip()
+        name = unquote(x_author or "").strip()  # the UI percent-encodes names that are not Latin-1
+        name = "".join(ch for ch in name if ch.isprintable())
         return name[:80] if name else cfgm.config.curation.author
 
     def admin(x_admin_token: str | None = Header(None, alias="X-Admin-Token")) -> None:
@@ -154,6 +156,11 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
         out = await run(store.create_route, body.model_dump(), who)
         await _changed(who)
         return out
+
+    @api.post("/routes/check", tags=["network"])
+    async def check_route(body: S.RouteCheckIn) -> dict[str, Any]:
+        """Check a drawn path before saving it: its length and whether it duplicates an existing route."""
+        return await run(store.check_route_path, body.coordinates, body.excludeRoute)
 
     @api.get("/routes/{key}", tags=["network"])
     async def get_route(key: str) -> dict[str, Any]:

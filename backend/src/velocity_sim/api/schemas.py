@@ -30,19 +30,24 @@ class StopPatch(_In):
 
 
 class RouteIn(_In):
-    coordinates: list[list[float]] = Field(..., min_length=2, description="[[lon, lat], ...] start -> end")
+    coordinates: list[list[float]] = Field(..., min_length=2, max_length=20000, description="[[lon, lat], ...] start -> end")
     code: str | None = Field(None, max_length=32, description="Next free R<n> when empty.")
     name: str | None = Field(None, max_length=200)
     color: str | None = Field(None, max_length=16)
     createTermini: bool = Field(True, description="Create terminus stops at both ends when none is near.")
-    startName: str | None = None
-    endName: str | None = None
+    startName: str | None = Field(None, max_length=200)
+    endName: str | None = Field(None, max_length=200)
     attachStops: Literal["auto"] | list[str] = Field("auto", description="'auto' = all stops near the path.")
     force: bool = Field(False, description="Save even if a near-identical path exists.")
 
 
+class RouteCheckIn(_In):
+    coordinates: list[list[float]] = Field(..., min_length=2, max_length=20000)
+    excludeRoute: str | None = Field(None, description="Id or code of the route being edited (not its own duplicate).")
+
+
 class RoutePatch(_In):
-    coordinates: list[list[float]] | None = Field(None, min_length=2)
+    coordinates: list[list[float]] | None = Field(None, min_length=2, max_length=20000)
     code: str | None = Field(None, max_length=32)
     name: str | None = Field(None, max_length=200)
     color: str | None = Field(None, max_length=16)
@@ -64,7 +69,7 @@ class SegmentIn(_In):
     speedFactorWhenCongested: float | None = Field(None, gt=0, le=1)
     holdTicksMin: int | None = Field(None, ge=1)
     holdTicksMax: int | None = Field(None, ge=1)
-    notes: str = ""
+    notes: str = Field("", max_length=2000)
 
 
 class SegmentPatch(_In):
@@ -74,7 +79,7 @@ class SegmentPatch(_In):
     speedFactorWhenCongested: float | None = Field(None, gt=0, le=1)
     holdTicksMin: int | None = Field(None, ge=1)
     holdTicksMax: int | None = Field(None, ge=1)
-    notes: str | None = None
+    notes: str | None = Field(None, max_length=2000)
     version: int | None = None
 
 

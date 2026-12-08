@@ -123,6 +123,15 @@ function DraftEditor() {
   const save = async (force = false) => {
     setBusy(true);
     try {
+      if (!force) {
+        // ask first, so a near-duplicate is a question rather than a failed request
+        const chk = await post<{ duplicateOf: { code: string; meanDistanceM: number } | null }>("/routes/check",
+          { coordinates: d.coords, excludeRoute: editing?.id ?? null });
+        if (chk.duplicateOf) {
+          setDup({ code: chk.duplicateOf.code, distance: chk.duplicateOf.meanDistanceM ?? 0 });
+          return;
+        }
+      }
       if (editing) {
         await patch(`/routes/${editing.id}`, { coordinates: d.coords, attachStops: "auto", force, version: editing.version });
         toast("ok", `Updated path of ${editing.code}`);
