@@ -84,6 +84,7 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .field input, .field select { width: 100%; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
+.field.span2 { grid-column: 1 / -1; }
 .field-label { font-size: 12px; font-weight: 600; color: #475569; }
 .field-hint { font-size: 11px; color: #94a3b8; }
 .check { display: flex; align-items: center; gap: 6px; margin: 8px 0; }

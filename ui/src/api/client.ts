@@ -25,7 +25,7 @@ export function setAdminToken(tok: string) {
   localStorage.setItem("vsim.adminToken", tok);
 }
 
-export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+export async function api<T = any>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (authorName) headers["X-Author"] = authorName;
@@ -38,6 +38,14 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   const data = text ? JSON.parse(text) : undefined;
+  if (res.status === 401 && !retried) {
+    // the server was started with server.adminToken: ask once, remember it in this browser, retry
+    const tok = window.prompt("This simulator needs an admin token for changes. Enter it:", "");
+    if (tok) {
+      setAdminToken(tok.trim());
+      return api<T>(method, path, body, true);
+    }
+  }
   if (!res.ok) throw new ApiError(res.status, data);
   return data as T;
 }

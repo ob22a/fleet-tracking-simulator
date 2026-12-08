@@ -43,7 +43,7 @@ export default function BusesPanel() {
         {routes.length === 0 ? <Empty>Draw a route first.</Empty> : (
           <>
             <div className="grid2">
-              <Field label="Route">
+              <Field label="Route" wide>
                 <select value={rid} onChange={(e) => setRouteId(e.target.value)} data-testid="bus-route">
                   {routes.map((r) => <option key={r.id} value={r.id}>{r.code} {r.name}</option>)}
                 </select>
@@ -51,8 +51,8 @@ export default function BusesPanel() {
               <Field label="How many"><input type="number" min={1} max={200} value={count} onChange={(e) => setCount(e.target.value)} data-testid="bus-count" /></Field>
               <Field label="Code prefix" hint="Codes become PREFIX-01, -02 …"><input value={prefix} onChange={(e) => setPrefix(e.target.value)}
                 placeholder={routes.find((r) => r.id === rid)?.code} /></Field>
-              <Field label="Speed m/s" hint="blank = default"><input value={speed} onChange={(e) => setSpeed(e.target.value)} placeholder="8" /></Field>
-              <Field label="Breakdowns / hour" hint="blank = default"><input value={offline} onChange={(e) => setOffline(e.target.value)} placeholder="0" /></Field>
+              <Field label="Speed m/s" hint="blank = the config default"><input value={speed} onChange={(e) => setSpeed(e.target.value)} placeholder="default" /></Field>
+              <Field label="Breakdowns / hour" hint="blank = default"><input value={offline} onChange={(e) => setOffline(e.target.value)} placeholder="default" /></Field>
             </div>
             <div className="btn-row"><button className="primary" disabled={busy} onClick={add} data-testid="add-buses">Add buses</button></div>
             <p className="hint">New buses join the start gate queue of their route and depart one by one.</p>

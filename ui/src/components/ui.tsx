@@ -12,9 +12,9 @@ export function Section({ title, actions, children }: { title: string; actions?:
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, children, wide }: { label: string; hint?: string; children: ReactNode; wide?: boolean }) {
   return (
-    <label className="field">
+    <label className={`field${wide ? " span2" : ""}`}>
       <span className="field-label">{label}</span>
       {children}
       {hint && <span className="field-hint">{hint}</span>}

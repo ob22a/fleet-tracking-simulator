@@ -8,16 +8,21 @@ interface PublishEntry { id: number; at: string; author: string; target: string;
   httpStatus: number | null; counts: Record<string, number>; error: string | null }
 
 export default function NetworkPanel() {
-  const { routes, stops, buses, toast, refreshNetwork, publisher } = useApp();
+  const { routes, stops, buses, toast, refreshNetwork } = useApp();
   const [violations, setViolations] = useState<Violation[] | null>(null);
   const [log, setLog] = useState<PublishEntry[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const [importUrl, setImportUrl] = useState<string | null>(null);
   const [mode, setMode] = useState<"merge" | "replace">("merge");
   const loadLog = () => get<PublishEntry[]>("/network/publish-log").then(setLog).catch(() => undefined);
   const validate = () => get<{ ok: boolean; violations: Violation[] }>("/network/validate").then((r) => setViolations(r.violations));
   useEffect(() => {
+    get<{ effective: { ingest: { enabled: boolean; baseUrl: string; networkImportPath: string } } }>("/config").then((c) => {
+      const i = c.effective.ingest;
+      setImportUrl(i.baseUrl.replace(/\/$/, "") + i.networkImportPath);
+    }).catch(() => undefined);
     loadLog();
     validate();
   }, [routes, stops, buses]);
@@ -73,7 +78,7 @@ export default function NetworkPanel() {
       </Section>
       <Section title="Publish to Spring">
         <p className="hint">Sends the stops, routes (outbound and inbound) and buses to the backend's network import.
-          Target: <code>{publisher?.target ?? "ingest disabled"}</code></p>
+          Target: <code>{importUrl ?? "…"}</code></p>
         <div className="btn-row">
           <button className="primary" disabled={errors.length > 0 || busy} onClick={() => setConfirm(true)}>Publish…</button>
         </div>
@@ -113,7 +118,7 @@ export default function NetworkPanel() {
       {confirm && (
         <Modal title="Publish the network?" onClose={() => setConfirm(false)}>
           <p>This sends {routes.length} routes ({routes.length * 2} directed records), {stops.length} stops and {buses.length} buses
-            to <code>{publisher?.target ?? "the backend"}</code>. Spring replaces what this simulator published before.</p>
+            to <code>{importUrl ?? "the backend"}</code>. Spring replaces what this simulator published before.</p>
           <div className="btn-row">
             <button onClick={() => setConfirm(false)}>Cancel</button>
             <span className="spacer" />

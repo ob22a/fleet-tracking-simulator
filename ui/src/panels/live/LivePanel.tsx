@@ -143,7 +143,7 @@ function BusesTab({ buses }: { buses: BusView[] }) {
 interface BusDetail extends BusView { knobs: Record<string, any>; events: SimEvent[] }
 
 function Inspector({ bus }: { bus: BusView }) {
-  const { routes, set, toast, sim } = useApp();
+  const { routes, stops, set, toast, sim } = useApp();
   const [detail, setDetail] = useState<BusDetail | null>(null);
   const [target, setTarget] = useState("");
   useEffect(() => {
@@ -170,7 +170,7 @@ function Inspector({ bus }: { bus: BusView }) {
     ["Measure", `${bus.measure.toFixed(4)} (${formatDistance(bus.distanceM)} of ${formatDistance(route?.lengthM ?? 0)})`],
     ["Speed", `${kmh(bus.speedMps)} (base ${kmh(bus.baseSpeedMps)}, ×${bus.speedFactor.toFixed(2)})`],
     ["Occupancy", bus.occupancy],
-    ["Next stop", bus.nextStop ?? "—"],
+    ["Next stop", stops.find((x) => x.code === bus.nextStop)?.name ?? bus.nextStop ?? "—"],
     ["Laps", String(bus.laps)],
   ];
   if (bus.queuePosition !== null) rows.splice(1, 0, ["Gate queue", `#${bus.queuePosition + 1}${bus.gateReleaseInSeconds !== null ? `, release in ≈${Math.ceil(bus.gateReleaseInSeconds)} s` : ""}`]);
@@ -243,7 +243,8 @@ function OfflineTab({ buses }: { buses: BusView[] }) {
 }
 
 function RoadsTab() {
-  const { routes, segments, toast } = useApp();
+  const { routes, segments, toast, sim } = useApp();
+  const tickS = sim?.tickSeconds ?? 2;
   const all = routes.flatMap((r) => r.segments.map((s) => ({ s, r })));
   const act = async (id: string, action: string) => {
     try {
@@ -260,7 +261,7 @@ function RoadsTab() {
           const v = segments[s.id];
           return (
             <li key={s.id} onClick={() => focusLine(slice(r.coordinates, s.fromPos, s.toPos))}>
-              <Chip color={v?.congested ? "#dc2626" : "#16a34a"}>{v?.congested ? `jam ${v.remainingTicks}t` : "clear"}</Chip>
+              <Chip color={v?.congested ? "#dc2626" : "#16a34a"}>{v?.congested ? `jam ${Math.round(v.remainingTicks * tickS)} s` : "clear"}</Chip>
               <div className="grow">
                 <div className="row-title"><b>{r.code}</b> {s.notes || `${formatDistance(s.fromPos * r.lengthM)} → ${formatDistance(s.toPos * r.lengthM)}`}</div>
                 <div className="row-sub">p={s.congestionLikelihood ?? "default"} · ×{s.speedFactorWhenCongested ?? "default"}</div>

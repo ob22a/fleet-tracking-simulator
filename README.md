@@ -97,6 +97,7 @@ Useful knobs:
 | `defaultEndPolicy` | `reverse` (default), `loop` or `hold` at the end of a route. |
 | `defaults.*` | Per-bus behaviour (speed, dwell, breakdowns, occupancy, GPS noise). Buses can override each one. |
 | `ingest.*` | Where and how often to send positions to Spring. |
+| `server.adminToken` | When set, every change through the API needs the `X-Admin-Token` header; the UI asks for it once. Set it whenever the simulator listens beyond localhost. |
 | `store.url` | SQLite file by default; a PostgreSQL URL for a shared team database. |
 
 ## Talking to Spring

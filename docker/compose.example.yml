@@ -14,6 +14,9 @@ services:
       VSIM__INGEST__ENABLED: "true"
       VSIM__INGEST__BASE_URL: http://host.docker.internal:8080
       INGEST_TOKEN: ${INGEST_TOKEN:-dev-only-secret}
+      # The container listens on all interfaces. Require a token for every change made through the UI or API
+      # (the UI asks for it once):
+      VSIM__SERVER__ADMIN_TOKEN: ${ADMIN_TOKEN:-change-me-too}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
