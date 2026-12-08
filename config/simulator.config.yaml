@@ -1,0 +1,107 @@
+# =============================================================================
+# Velocity Bus simulator configuration
+# =============================================================================
+# Every key is optional: delete anything you don't need and the built-in
+# default is used. The full list of keys lives in docs/config-reference.md and
+# editors that understand JSON Schema can validate this file with
+# config/simulator.config.schema.json.
+#
+# Layers (lowest -> highest priority):
+#   built-in defaults < this file < profile overlay < VSIM__* env vars < UI changes
+# UI changes are temporary until you press "Save to file" in the Config panel.
+# Example env override:  VSIM__SIMULATION__SEED=7
+# =============================================================================
+
+# Optional overlay from config/profiles/<name>.yaml:
+#   deterministic = no randomness (tests, demos you must repeat exactly)
+#   demo          = mild realism (the default feel)
+#   chaos         = stress test: lots of congestion, breakdowns and spikes
+profile: demo
+
+simulation:
+  seed: 42             # same seed + same network + same config => identical run
+  tickSeconds: 2       # simulated seconds per tick
+  timeScale: 1         # 1 = real time, 5 = five times faster
+  autoStart: true      # start moving buses when the server starts
+
+# Behaviour every bus gets unless a bus entry below (or the bus form in the UI)
+# overrides it.
+defaults:
+  baseSpeedMps: 8.0                    # ~29 km/h cruising speed
+  speedJitterPct: 5                    # small per-tick speed wobble
+  gpsNoiseMetersStd: 0                 # jitter on published lat/lon only (measure stays exact)
+  dwellSecondsMean: 12                 # stop at every stop for ~12 s ...
+  dwellSecondsStd: 4                   # ... give or take 4 s
+  offlineProbabilityPerHour: 0.0       # random breakdowns per bus-hour
+  offlineDurationTicks: { min: 30, max: 90 }
+  offlineRecovery: auto                # auto | manual (manual = stays offline until "Bring online")
+  occupancySpikeProbabilityPerTick: 0.0
+  occupancySpikeTicks: { min: 10, max: 40 }
+  occupancyDriftProbabilityPerTick: 0.02
+  routeChangeProbability: 0.0          # chance at a terminus to switch to a nearby route
+  segment:                             # defaults for congestion segments drawn in the UI
+    congestionLikelihood: 0.0          # long-run share of time a segment is congested
+    speedFactorWhenCongested: 0.5      # traffic lights / junctions are folded in here
+    congestionHoldTicksMin: 3
+    congestionHoldTicksMax: 12
+
+# Start gate / headway. Buses wait at a terminus and leave one after another.
+queueing:
+  enabled: true
+  minHeadwaySeconds: 60      # at least 60 s between two departures
+  startClearMeasure: 0.03    # ... and the leader must be 3% along the route
+  minSpacingMeasures: 0.01   # keep 1% of the route behind the bus ahead
+  allowOvertake: false
+  layoverSeconds: 20         # rest at the far terminus before turning back
+
+# What a bus does when it reaches the end: reverse (default) | loop | hold
+defaultEndPolicy: reverse
+
+# Per-route overrides, keyed by the route code you set in the curation UI.
+routes: []
+#  - routeCode: R1
+#    endPolicy: reverse
+#    queueing: { minHeadwaySeconds: 90, startClearMeasure: 0.05 }
+
+# Per-bus overrides, keyed by bus code.
+buses: []
+#  - busId: SYN-12
+#    baseSpeedMps: 6.1
+#    offlineProbabilityPerHour: 0.05
+
+routeChange:
+  maxTerminusDistanceM: 400  # only switch to routes whose terminus is this close
+
+# Live position feed + network publish to the Spring backend.
+ingest:
+  enabled: false                                 # turn on when a backend is running
+  baseUrl: http://localhost:8080
+  positionsPath: /internal/v1/ingest/positions
+  networkImportPath: /internal/v1/network/import
+  tokenHeader: X-Ingest-Token
+  token: ${INGEST_TOKEN:-dev-only-secret}        # read from the environment
+  everyTicks: 1
+  offlineReporting: status                       # status = send OFFLINE, omit = leave out
+  simulatorInstance: local-dev-1
+  allowFastClock: false                          # refuse to send while timeScale > 1
+
+server:
+  host: 127.0.0.1
+  port: 8099
+  adminToken: null           # set to require X-Admin-Token on write calls
+
+map:
+  basemap: light             # light (CARTO Positron) | osm | liberty (OpenFreeMap)
+  center: { lat: 9.0108, lon: 38.7578 }   # Addis Ababa
+  zoom: 13
+
+curation:
+  author: ob22a              # recorded on every change; each person sets their own name in the UI
+  dedupMeanDistanceMeters: 25
+  stopSnapMaxMeters: 40
+  fixtureSet: addis-curated-v1
+
+store:
+  # SQLite file for local work. For the shared team database use e.g.
+  # postgresql+psycopg://user:password@db.example.com:5432/velocity_sim
+  url: sqlite:///data/velocity-sim.db

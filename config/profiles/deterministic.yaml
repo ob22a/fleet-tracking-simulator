@@ -1,0 +1,14 @@
+# No randomness at all: constant speed, no congestion, no breakdowns, no noise.
+# Queueing still applies, so departures stay ordered.
+simulation:
+  deterministic: true
+defaults:
+  speedJitterPct: 0
+  gpsNoiseMetersStd: 0
+  dwellSecondsStd: 0
+  offlineProbabilityPerHour: 0
+  occupancySpikeProbabilityPerTick: 0
+  occupancyDriftProbabilityPerTick: 0
+  routeChangeProbability: 0
+  segment:
+    congestionLikelihood: 0

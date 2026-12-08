@@ -1,0 +1,7 @@
+# Mild realism for demos: some congestion, rare breakdowns, light GPS noise.
+defaults:
+  gpsNoiseMetersStd: 4
+  offlineProbabilityPerHour: 0.2
+  occupancySpikeProbabilityPerTick: 0.004
+  segment:
+    congestionLikelihood: 0.25

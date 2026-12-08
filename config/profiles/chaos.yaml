@@ -1,0 +1,13 @@
+# Stress test: frequent congestion, breakdowns, spikes and noisy GPS.
+defaults:
+  speedJitterPct: 15
+  gpsNoiseMetersStd: 15
+  dwellSecondsMean: 25
+  dwellSecondsStd: 12
+  offlineProbabilityPerHour: 3
+  occupancySpikeProbabilityPerTick: 0.03
+  occupancyDriftProbabilityPerTick: 0.08
+  routeChangeProbability: 0.3
+  segment:
+    congestionLikelihood: 0.6
+    speedFactorWhenCongested: 0.25

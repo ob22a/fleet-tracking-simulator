@@ -1,0 +1,974 @@
+{
+  "$defs": {
+    "BusOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "baseSpeedMps": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 40,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cruising speed in m/s.",
+          "title": "Basespeedmps"
+        },
+        "speedJitterPct": {
+          "anyOf": [
+            {
+              "maximum": 50,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-tick random speed variation, percent of base speed.",
+          "title": "Speedjitterpct"
+        },
+        "gpsNoiseMetersStd": {
+          "anyOf": [
+            {
+              "maximum": 200,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Std-dev of jitter added to the published lat/lon only.",
+          "title": "Gpsnoisemetersstd"
+        },
+        "dwellSecondsMean": {
+          "anyOf": [
+            {
+              "maximum": 600,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mean dwell at each stop.",
+          "title": "Dwellsecondsmean"
+        },
+        "dwellSecondsStd": {
+          "anyOf": [
+            {
+              "maximum": 600,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Std-dev of dwell time.",
+          "title": "Dwellsecondsstd"
+        },
+        "offlineProbabilityPerHour": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Rate of random breakdowns (expected events per bus-hour).",
+          "title": "Offlineprobabilityperhour"
+        },
+        "offlineDurationTicks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long an automatic outage lasts."
+        },
+        "occupancySpikeProbabilityPerTick": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chance per tick that occupancy jumps to HIGH.",
+          "title": "Occupancyspikeprobabilitypertick"
+        },
+        "occupancySpikeTicks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How long a spike stays HIGH."
+        },
+        "occupancyDriftProbabilityPerTick": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chance per tick that occupancy moves one level up/down.",
+          "title": "Occupancydriftprobabilitypertick"
+        },
+        "routeChangeProbability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Chance, at each terminus, of switching to another route that starts nearby.",
+          "title": "Routechangeprobability"
+        },
+        "busId": {
+          "description": "Bus code, e.g. SYN-12.",
+          "title": "Busid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "busId"
+      ],
+      "title": "BusOverride",
+      "type": "object"
+    },
+    "CurationConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "author": {
+          "default": "ob22a",
+          "description": "Default author recorded on every change (the UI can override).",
+          "title": "Author",
+          "type": "string"
+        },
+        "dedupMeanDistanceMeters": {
+          "default": 25.0,
+          "description": "Paths closer than this count as duplicates.",
+          "minimum": 0,
+          "title": "Dedupmeandistancemeters",
+          "type": "number"
+        },
+        "stopSnapMaxMeters": {
+          "default": 40.0,
+          "description": "A stop must be this close to a route to be served.",
+          "minimum": 1,
+          "title": "Stopsnapmaxmeters",
+          "type": "number"
+        },
+        "fixtureSet": {
+          "default": "addis-curated-v1",
+          "description": "Network set label sent with the publish package.",
+          "title": "Fixtureset",
+          "type": "string"
+        }
+      },
+      "title": "CurationConfig",
+      "type": "object"
+    },
+    "DefaultsConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "baseSpeedMps": {
+          "default": 8.0,
+          "title": "Basespeedmps",
+          "type": "number"
+        },
+        "speedJitterPct": {
+          "default": 5.0,
+          "title": "Speedjitterpct",
+          "type": "number"
+        },
+        "gpsNoiseMetersStd": {
+          "default": 0.0,
+          "title": "Gpsnoisemetersstd",
+          "type": "number"
+        },
+        "dwellSecondsMean": {
+          "default": 12.0,
+          "title": "Dwellsecondsmean",
+          "type": "number"
+        },
+        "dwellSecondsStd": {
+          "default": 4.0,
+          "title": "Dwellsecondsstd",
+          "type": "number"
+        },
+        "offlineProbabilityPerHour": {
+          "default": 0.0,
+          "title": "Offlineprobabilityperhour",
+          "type": "number"
+        },
+        "offlineDurationTicks": {
+          "$ref": "#/$defs/IntRange",
+          "default": {
+            "min": 30,
+            "max": 90
+          }
+        },
+        "occupancySpikeProbabilityPerTick": {
+          "default": 0.0,
+          "title": "Occupancyspikeprobabilitypertick",
+          "type": "number"
+        },
+        "occupancySpikeTicks": {
+          "$ref": "#/$defs/IntRange",
+          "default": {
+            "min": 10,
+            "max": 40
+          }
+        },
+        "occupancyDriftProbabilityPerTick": {
+          "default": 0.02,
+          "title": "Occupancydriftprobabilitypertick",
+          "type": "number"
+        },
+        "routeChangeProbability": {
+          "default": 0.0,
+          "title": "Routechangeprobability",
+          "type": "number"
+        },
+        "offlineRecovery": {
+          "default": "auto",
+          "description": "auto = bus comes back after its outage; manual = stays offline until brought back in the UI.",
+          "enum": [
+            "auto",
+            "manual"
+          ],
+          "title": "Offlinerecovery",
+          "type": "string"
+        },
+        "segment": {
+          "$ref": "#/$defs/SegmentDefaults",
+          "default": {
+            "congestionLikelihood": 0.0,
+            "speedFactorWhenCongested": 0.5,
+            "congestionHoldTicksMin": 3,
+            "congestionHoldTicksMax": 12
+          }
+        }
+      },
+      "title": "DefaultsConfig",
+      "type": "object"
+    },
+    "IngestConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Send live positions to the Spring backend.",
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "baseUrl": {
+          "default": "http://localhost:8080",
+          "description": "Spring backend base URL.",
+          "title": "Baseurl",
+          "type": "string"
+        },
+        "positionsPath": {
+          "default": "/internal/v1/ingest/positions",
+          "title": "Positionspath",
+          "type": "string"
+        },
+        "networkImportPath": {
+          "default": "/internal/v1/network/import",
+          "title": "Networkimportpath",
+          "type": "string"
+        },
+        "tokenHeader": {
+          "default": "X-Ingest-Token",
+          "title": "Tokenheader",
+          "type": "string"
+        },
+        "token": {
+          "default": "dev-only-secret",
+          "description": "Shared secret. Prefer ${INGEST_TOKEN} in the file.",
+          "title": "Token",
+          "type": "string"
+        },
+        "everyTicks": {
+          "default": 1,
+          "description": "Send one batch every N ticks.",
+          "minimum": 1,
+          "title": "Everyticks",
+          "type": "integer"
+        },
+        "offlineReporting": {
+          "default": "status",
+          "description": "status = send OFFLINE buses with operationalStatus OFFLINE; omit = leave them out.",
+          "enum": [
+            "status",
+            "omit"
+          ],
+          "title": "Offlinereporting",
+          "type": "string"
+        },
+        "retry": {
+          "$ref": "#/$defs/RetryConfig",
+          "default": {
+            "maxAttempts": 5,
+            "backoffSeconds": 1.0,
+            "maxBackoffSeconds": 30.0
+          }
+        },
+        "timeoutSeconds": {
+          "default": 5.0,
+          "exclusiveMinimum": 0,
+          "title": "Timeoutseconds",
+          "type": "number"
+        },
+        "simulatorInstance": {
+          "default": "local-dev-1",
+          "title": "Simulatorinstance",
+          "type": "string"
+        },
+        "allowFastClock": {
+          "default": false,
+          "description": "Allow sending while timeScale > 1 (observedAt runs ahead).",
+          "title": "Allowfastclock",
+          "type": "boolean"
+        },
+        "maxQueueBatches": {
+          "default": 50,
+          "description": "Batches kept while the backend is unreachable.",
+          "minimum": 1,
+          "title": "Maxqueuebatches",
+          "type": "integer"
+        }
+      },
+      "title": "IngestConfig",
+      "type": "object"
+    },
+    "IntRange": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "default": 1,
+          "description": "Inclusive lower bound.",
+          "minimum": 0,
+          "title": "Min",
+          "type": "integer"
+        },
+        "max": {
+          "default": 1,
+          "description": "Inclusive upper bound.",
+          "minimum": 0,
+          "title": "Max",
+          "type": "integer"
+        }
+      },
+      "title": "IntRange",
+      "type": "object"
+    },
+    "LatLon": {
+      "additionalProperties": false,
+      "properties": {
+        "lat": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Lat",
+          "type": "number"
+        },
+        "lon": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Lon",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "title": "LatLon",
+      "type": "object"
+    },
+    "MapConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "basemap": {
+          "default": "light",
+          "description": "light = CARTO Positron raster, osm = OpenStreetMap standard, liberty = OpenFreeMap.",
+          "enum": [
+            "light",
+            "osm",
+            "liberty"
+          ],
+          "title": "Basemap",
+          "type": "string"
+        },
+        "center": {
+          "$ref": "#/$defs/LatLon",
+          "default": {
+            "lat": 9.0108,
+            "lon": 38.7578
+          }
+        },
+        "zoom": {
+          "default": 13.0,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Zoom",
+          "type": "number"
+        }
+      },
+      "title": "MapConfig",
+      "type": "object"
+    },
+    "QueueingConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hold buses at the start terminus and release them in order.",
+          "title": "Enabled"
+        },
+        "minHeadwaySeconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum time between two releases.",
+          "title": "Minheadwayseconds"
+        },
+        "startClearMeasure": {
+          "anyOf": [
+            {
+              "maximum": 0.5,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Leader must be at least this far along (fraction) before the next leaves.",
+          "title": "Startclearmeasure"
+        },
+        "minSpacingMeasures": {
+          "anyOf": [
+            {
+              "maximum": 0.5,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum gap (fraction) kept behind the bus ahead mid-route.",
+          "title": "Minspacingmeasures"
+        },
+        "allowOvertake": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Allow a faster bus to pass the bus ahead.",
+          "title": "Allowovertake"
+        },
+        "layoverSeconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Minimum rest at a terminus before re-queueing out.",
+          "title": "Layoverseconds"
+        }
+      },
+      "title": "QueueingConfig",
+      "type": "object"
+    },
+    "QueueingDefaults": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "minHeadwaySeconds": {
+          "default": 60.0,
+          "title": "Minheadwayseconds",
+          "type": "number"
+        },
+        "startClearMeasure": {
+          "default": 0.03,
+          "title": "Startclearmeasure",
+          "type": "number"
+        },
+        "minSpacingMeasures": {
+          "default": 0.01,
+          "title": "Minspacingmeasures",
+          "type": "number"
+        },
+        "allowOvertake": {
+          "default": false,
+          "title": "Allowovertake",
+          "type": "boolean"
+        },
+        "layoverSeconds": {
+          "default": 20.0,
+          "title": "Layoverseconds",
+          "type": "number"
+        }
+      },
+      "title": "QueueingDefaults",
+      "type": "object"
+    },
+    "RetryConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "maxAttempts": {
+          "default": 5,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Maxattempts",
+          "type": "integer"
+        },
+        "backoffSeconds": {
+          "default": 1.0,
+          "minimum": 0,
+          "title": "Backoffseconds",
+          "type": "number"
+        },
+        "maxBackoffSeconds": {
+          "default": 30.0,
+          "minimum": 0,
+          "title": "Maxbackoffseconds",
+          "type": "number"
+        }
+      },
+      "title": "RetryConfig",
+      "type": "object"
+    },
+    "RouteChangeConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "maxTerminusDistanceM": {
+          "default": 400.0,
+          "description": "A bus may only switch to a route whose terminus is within this distance.",
+          "minimum": 0,
+          "title": "Maxterminusdistancem",
+          "type": "number"
+        }
+      },
+      "title": "RouteChangeConfig",
+      "type": "object"
+    },
+    "RouteOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "routeCode": {
+          "description": "Route code as saved in the curation UI, e.g. R1.",
+          "title": "Routecode",
+          "type": "string"
+        },
+        "endPolicy": {
+          "anyOf": [
+            {
+              "enum": [
+                "reverse",
+                "loop",
+                "hold"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What a bus does at the end of the route.",
+          "title": "Endpolicy"
+        },
+        "queueing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QueueingConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "routeCode"
+      ],
+      "title": "RouteOverride",
+      "type": "object"
+    },
+    "SegmentDefaults": {
+      "additionalProperties": false,
+      "properties": {
+        "congestionLikelihood": {
+          "default": 0.0,
+          "description": "Long-run fraction of time a segment is congested (0 = never).",
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Congestionlikelihood",
+          "type": "number"
+        },
+        "speedFactorWhenCongested": {
+          "default": 0.5,
+          "description": "Speed multiplier while congested (traffic lights/junctions included).",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Speedfactorwhencongested",
+          "type": "number"
+        },
+        "congestionHoldTicksMin": {
+          "default": 3,
+          "description": "Shortest congestion episode, in ticks.",
+          "minimum": 1,
+          "title": "Congestionholdticksmin",
+          "type": "integer"
+        },
+        "congestionHoldTicksMax": {
+          "default": 12,
+          "description": "Longest congestion episode, in ticks.",
+          "minimum": 1,
+          "title": "Congestionholdticksmax",
+          "type": "integer"
+        }
+      },
+      "title": "SegmentDefaults",
+      "type": "object"
+    },
+    "ServerConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "default": "127.0.0.1",
+          "title": "Host",
+          "type": "string"
+        },
+        "port": {
+          "default": 8099,
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Port",
+          "type": "integer"
+        },
+        "adminToken": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "If set, write calls need header X-Admin-Token.",
+          "title": "Admintoken"
+        },
+        "eventBuffer": {
+          "default": 500,
+          "description": "Events kept for the UI log.",
+          "minimum": 10,
+          "title": "Eventbuffer",
+          "type": "integer"
+        }
+      },
+      "title": "ServerConfig",
+      "type": "object"
+    },
+    "SimulationConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "seed": {
+          "default": 42,
+          "description": "Master seed. Same seed + same network + same config => identical run.",
+          "title": "Seed",
+          "type": "integer"
+        },
+        "tickSeconds": {
+          "default": 2.0,
+          "description": "Simulated seconds advanced per tick.",
+          "exclusiveMinimum": 0,
+          "maximum": 60,
+          "title": "Tickseconds",
+          "type": "number"
+        },
+        "timeScale": {
+          "default": 1.0,
+          "description": "1 = real time; 10 = ten simulated seconds per wall second.",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Timescale",
+          "type": "number"
+        },
+        "autoStart": {
+          "default": true,
+          "description": "Start ticking as soon as the server starts.",
+          "title": "Autostart",
+          "type": "boolean"
+        },
+        "deterministic": {
+          "default": false,
+          "description": "Ignore every probability (segments and buses included). Queueing still applies.",
+          "title": "Deterministic",
+          "type": "boolean"
+        },
+        "startTime": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "RFC 3339 UTC start of the simulated clock. Empty = wall clock at start/reset.",
+          "title": "Starttime"
+        }
+      },
+      "title": "SimulationConfig",
+      "type": "object"
+    },
+    "StoreConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "default": "sqlite:///data/velocity-sim.db",
+          "description": "SQLAlchemy URL. Shared team DB: postgresql+psycopg://user:pass@host:5432/velocity_sim",
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "title": "StoreConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "profile": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Overlay from config/profiles/<name>.yaml (deterministic, demo, chaos).",
+      "title": "Profile"
+    },
+    "simulation": {
+      "$ref": "#/$defs/SimulationConfig",
+      "default": {
+        "seed": 42,
+        "tickSeconds": 2.0,
+        "timeScale": 1.0,
+        "autoStart": true,
+        "deterministic": false,
+        "startTime": null
+      }
+    },
+    "defaults": {
+      "$ref": "#/$defs/DefaultsConfig",
+      "default": {
+        "baseSpeedMps": 8.0,
+        "speedJitterPct": 5.0,
+        "gpsNoiseMetersStd": 0.0,
+        "dwellSecondsMean": 12.0,
+        "dwellSecondsStd": 4.0,
+        "offlineProbabilityPerHour": 0.0,
+        "offlineDurationTicks": {
+          "max": 90,
+          "min": 30
+        },
+        "occupancySpikeProbabilityPerTick": 0.0,
+        "occupancySpikeTicks": {
+          "max": 40,
+          "min": 10
+        },
+        "occupancyDriftProbabilityPerTick": 0.02,
+        "routeChangeProbability": 0.0,
+        "offlineRecovery": "auto",
+        "segment": {
+          "congestionHoldTicksMax": 12,
+          "congestionHoldTicksMin": 3,
+          "congestionLikelihood": 0.0,
+          "speedFactorWhenCongested": 0.5
+        }
+      }
+    },
+    "queueing": {
+      "$ref": "#/$defs/QueueingDefaults",
+      "default": {
+        "enabled": true,
+        "minHeadwaySeconds": 60.0,
+        "startClearMeasure": 0.03,
+        "minSpacingMeasures": 0.01,
+        "allowOvertake": false,
+        "layoverSeconds": 20.0
+      }
+    },
+    "routes": {
+      "items": {
+        "$ref": "#/$defs/RouteOverride"
+      },
+      "title": "Routes",
+      "type": "array"
+    },
+    "buses": {
+      "items": {
+        "$ref": "#/$defs/BusOverride"
+      },
+      "title": "Buses",
+      "type": "array"
+    },
+    "defaultEndPolicy": {
+      "default": "reverse",
+      "description": "reverse = turn back at the end (default).",
+      "enum": [
+        "reverse",
+        "loop",
+        "hold"
+      ],
+      "title": "Defaultendpolicy",
+      "type": "string"
+    },
+    "routeChange": {
+      "$ref": "#/$defs/RouteChangeConfig",
+      "default": {
+        "maxTerminusDistanceM": 400.0
+      }
+    },
+    "ingest": {
+      "$ref": "#/$defs/IngestConfig",
+      "default": {
+        "enabled": false,
+        "baseUrl": "http://localhost:8080",
+        "positionsPath": "/internal/v1/ingest/positions",
+        "networkImportPath": "/internal/v1/network/import",
+        "tokenHeader": "X-Ingest-Token",
+        "token": "dev-only-secret",
+        "everyTicks": 1,
+        "offlineReporting": "status",
+        "retry": {
+          "backoffSeconds": 1.0,
+          "maxAttempts": 5,
+          "maxBackoffSeconds": 30.0
+        },
+        "timeoutSeconds": 5.0,
+        "simulatorInstance": "local-dev-1",
+        "allowFastClock": false,
+        "maxQueueBatches": 50
+      }
+    },
+    "server": {
+      "$ref": "#/$defs/ServerConfig",
+      "default": {
+        "host": "127.0.0.1",
+        "port": 8099,
+        "adminToken": null,
+        "eventBuffer": 500
+      }
+    },
+    "map": {
+      "$ref": "#/$defs/MapConfig",
+      "default": {
+        "basemap": "light",
+        "center": {
+          "lat": 9.0108,
+          "lon": 38.7578
+        },
+        "zoom": 13.0
+      }
+    },
+    "curation": {
+      "$ref": "#/$defs/CurationConfig",
+      "default": {
+        "author": "ob22a",
+        "dedupMeanDistanceMeters": 25.0,
+        "stopSnapMaxMeters": 40.0,
+        "fixtureSet": "addis-curated-v1"
+      }
+    },
+    "store": {
+      "$ref": "#/$defs/StoreConfig",
+      "default": {
+        "url": "sqlite:///data/velocity-sim.db"
+      }
+    }
+  },
+  "title": "Velocity Bus simulator configuration",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}
