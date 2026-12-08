@@ -78,7 +78,7 @@ class IngestPublisher:
         self.queue.append(build_batch(engine, cfg, self.run_id))
         self.status["queueDepth"] = len(self.queue)
         if self.status["state"] in ("disabled", "paused"):
-            self.status["state"] = "ok"
+            self.status.update(state="ok", lastError=None)
         self.wake.set()
 
     def stop(self) -> None:

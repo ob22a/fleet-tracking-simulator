@@ -101,6 +101,10 @@ retried with exponential backoff under the same `batchId`; 4xx are not retried (
 `rejected`). The queue is bounded, so a dead backend cannot grow memory: the oldest batches are
 dropped and counted. While `timeScale > 1` the feed pauses unless `allowFastClock` is set.
 
+`observedAt` is the simulated clock, which starts at the wall clock and advances by `tickSeconds` per tick.
+When real time resumes (back to 1× after a fast run, or *Run* after a pause) the clock is re-anchored to the
+wall clock, so a feed never carries timestamps from the future and Spring's "newer wins" rule keeps working.
+
 ## UI (`ui/`)
 
 React 18 + TypeScript, zustand for state, MapLibre GL for the map (OpenFreeMap Positron by default,

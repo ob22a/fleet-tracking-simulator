@@ -127,6 +127,8 @@ class SimRunner:
         return {"type": "status", "sim": self.state(), "publisher": dict(self.publisher.status)}
 
     async def set_status(self, status: str) -> dict[str, Any]:
+        if status == "running" and self.status != "running" and self.config.simulation.time_scale <= 1:
+            self.engine.anchor_clock()  # real time resumes: observedAt must not lag behind the wall clock
         self.status = status
         await self.hub.broadcast(self.status_message())
         return self.state()
@@ -167,5 +169,7 @@ class SimRunner:
                 self.publisher.new_run()
             else:
                 self.engine.apply_config(new)
+                if new.simulation.time_scale <= 1 < old.simulation.time_scale:
+                    self.engine.anchor_clock()  # back to real time after a fast run: drop the head start
         await self.hub.broadcast({"type": "changed", "what": "config", "by": None})
         await self.hub.broadcast(self.status_message())

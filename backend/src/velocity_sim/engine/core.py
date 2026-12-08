@@ -124,7 +124,11 @@ class Engine:
 
     @property
     def sim_time(self) -> datetime:
-        return self.start_time + timedelta(seconds=self.tick * self.dt)
+        return self._clock
+
+    def anchor_clock(self, now: datetime | None = None) -> None:
+        """Make the simulated clock equal to the wall clock (used when real time resumes after a fast run or a pause)."""
+        self._clock = (now or datetime.now(UTC)).astimezone(UTC).replace(microsecond=0)
 
     def reset(self, seed: int | None = None, start_time: datetime | None = None) -> None:
         if seed is not None:
@@ -136,6 +140,7 @@ class Engine:
         if st is None and self.config.simulation.start_time:
             st = datetime.fromisoformat(self.config.simulation.start_time.replace("Z", "+00:00"))
         self.start_time = (st or datetime.now(UTC)).astimezone(UTC).replace(microsecond=0)
+        self._clock = self.start_time  # advanced by tickSeconds on every step, so changing the tick length is safe
         self.seed = self.config.simulation.seed
         self.rng = RngBank(self.seed)
         self.tick = 0
@@ -252,6 +257,7 @@ class Engine:
 
     def _step_once(self) -> None:
         self.tick += 1
+        self._clock += timedelta(seconds=self.dt)
         for beh in self.behaviors:
             beh.on_tick_start(self)
         for key, gate in sorted(self.gates.items()):
@@ -427,7 +433,7 @@ class Engine:
     # ------------------------------------------------------------------ views
     def _event(self, kind: str, message: str, bus: str | None = None, route: str | None = None,
                segment: str | None = None) -> None:
-        ev = {"type": "event", "tick": self.tick, "simTime": _iso(self.sim_time) if hasattr(self, "start_time") else None,
+        ev = {"type": "event", "tick": self.tick, "simTime": _iso(self.sim_time) if hasattr(self, "_clock") else None,
               "kind": kind, "busId": bus, "routeCode": route, "segmentId": segment, "message": message}
         self.events.append(ev)
         self._pending_events.append(ev)

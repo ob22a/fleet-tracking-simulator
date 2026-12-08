@@ -160,3 +160,28 @@ def test_openapi_contract_is_current(repo_root):
     app = create_app(None, store_url="sqlite:///:memory:", run_loop=False, ui_dist=None)
     committed = json.loads((repo_root / "contracts" / "simulator-api.openapi.json").read_text())
     assert committed == json.loads(json.dumps(app.openapi())), "run: velocity-sim openapi"
+
+
+def test_clock_returns_to_wall_time_after_a_fast_run(client):
+    """After running at 20x, going back to 1x must not leave observedAt in the future (Spring would reject it)."""
+    from datetime import UTC, datetime
+
+    client.post("/api/v1/routes", json={"coordinates": LINE})
+    client.post("/api/v1/buses", json={"routeCode": "R1", "count": 2})
+    client.patch("/api/v1/sim/speed", json={"timeScale": 20})
+    client.post("/api/v1/sim/step", json={"ticks": 600})  # 600 s of simulated time in an instant
+    ahead = datetime.fromisoformat(client.get("/api/v1/sim/state").json()["simTime"].replace("Z", "+00:00"))
+    assert (ahead - datetime.now(UTC)).total_seconds() > 500
+    state = client.patch("/api/v1/sim/speed", json={"timeScale": 1}).json()
+    now = datetime.fromisoformat(state["simTime"].replace("Z", "+00:00"))
+    assert abs((now - datetime.now(UTC)).total_seconds()) < 3
+
+
+def test_changing_tick_length_does_not_move_the_clock(client):
+    t1 = client.post("/api/v1/sim/step", json={"ticks": 10}).json()["simTime"]
+    client.patch("/api/v1/config", json={"simulation": {"tickSeconds": 5}})
+    t2 = client.get("/api/v1/sim/state").json()["simTime"]
+    assert t1 == t2
+    t3 = client.post("/api/v1/sim/step", json={"ticks": 2}).json()["simTime"]
+    from datetime import datetime
+    assert (datetime.fromisoformat(t3.replace("Z", "+00:00")) - datetime.fromisoformat(t2.replace("Z", "+00:00"))).total_seconds() == 10
