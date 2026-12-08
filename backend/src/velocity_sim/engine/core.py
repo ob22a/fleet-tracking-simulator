@@ -400,6 +400,26 @@ class Engine:
                         bus=bus_id, route=route_code)
             self._refresh_positions()
 
+    def behavior(self, name: str) -> Behavior | None:
+        return next((b for b in self.behaviors if b.name == name), None)
+
+    def force_congestion(self, segment_id: str, ticks: int | None = None) -> None:
+        beh = self.behavior("congestion")
+        if beh is None:
+            raise RuntimeError("congestion behaviour is not enabled")
+        beh.force(self, segment_id, ticks)  # type: ignore[attr-defined]
+
+    def clear_congestion(self, segment_id: str) -> None:
+        beh = self.behavior("congestion")
+        if beh is not None:
+            beh.clear(self, segment_id)  # type: ignore[attr-defined]
+
+    def spike_occupancy(self, bus_id: str, ticks: int | None = None) -> None:
+        beh = self.behavior("occupancy")
+        if beh is None:
+            raise RuntimeError("occupancy behaviour is not enabled")
+        beh.spike(self, bus_id, ticks)  # type: ignore[attr-defined]
+
     # ------------------------------------------------------------------ views
     def _event(self, kind: str, message: str, bus: str | None = None, route: str | None = None,
                segment: str | None = None) -> None:
