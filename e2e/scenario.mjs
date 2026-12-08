@@ -8,7 +8,7 @@
 //
 // Start the simulator on an empty database first. Positions are only sent when ingest is enabled in the config.
 import { chromium } from "playwright-core";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const BASE = process.env.SIM_URL ?? "http://127.0.0.1:8099";
 const API = `${BASE}/api/v1`;
@@ -55,7 +55,7 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1600, height: 960 }, deviceScaleFactor: 1 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
-page.on("console", (m) => m.type() === "error" && !/tile|Failed to load resource/i.test(m.text()) && errors.push(m.text()));
+page.on("console", (m) => (m.type() === "error" || m.type() === "warning") && errors.push(`${m.type()}: ${m.text()}`));
 await page.addInitScript((a) => {
   if (!localStorage.getItem("vsim.author")) localStorage.setItem("vsim.author", a);
   localStorage.setItem("vsim.mode", "curate");
@@ -190,6 +190,12 @@ for (const r of routes) {
 const buses = await api("GET", "/buses");
 check("36 buses created from the form", buses.length === 36, `${buses.length}`);
 check("bus codes follow PREFIX-NN", buses.some((b) => b.code === "R2-10") && buses.some((b) => b.code === "R1-01"));
+
+if (process.env.SAVE_NETWORK) {
+  // keep the curated network (with congestion and colours) as a file that import-network can load
+  writeFileSync(process.env.SAVE_NETWORK, JSON.stringify(await api("GET", "/network/export?includeConditions=true"), null, 2) + "\n");
+  console.log(`      saved network to ${process.env.SAVE_NETWORK}`);
+}
 
 // a second person adds something through the API: shows up as a contributor and as a change notice
 await api("POST", "/stops", { lat: 9.0125, lon: 38.7555, name: "Ras Mekonen Bridge" }, "meron");
@@ -446,7 +452,32 @@ for (const label of ["Streets", "OSM", "Light"]) {
   check(`basemap ${label} keeps the overlay layers`, ok);
 }
 
-check("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+// ---- import a network file through the UI: a broken file is refused with reasons, a good one replaces R4's loss
+await page.click(".mode-switch >> text=Curate network");
+await tab("network");
+const bad = structuredClone(pkg);
+bad.buses[0].routeCode = "R99";
+bad.routes[0].geometry.coordinates = [bad.routes[0].geometry.coordinates[0]];
+writeFileSync(`${OUT}bad-network.json`, JSON.stringify(bad));
+await page.setInputFiles('[data-testid="import-file"]', `${OUT}bad-network.json`);
+const problems = await page.waitForSelector('[data-testid="import-problems"]', { timeout: 5000 }).then((el) => el.innerText()).catch(() => "");
+check("importing a broken file lists each problem and changes nothing",
+  /routes\[0\]\.geometry/.test(problems) && /buses\[0\]\.routeCode/.test(problems) && (await api("GET", "/routes")).length === 3, problems.replace(/\n/g, " | "));
+await page.click(".modal >> text=Cancel");
+writeFileSync(`${OUT}network-for-import.json`, JSON.stringify(pkg));
+await page.setInputFiles('[data-testid="import-file"]', `${OUT}network-for-import.json`);
+const summary = await page.waitForSelector('[data-testid="import-summary"]', { timeout: 5000 }).then((el) => el.innerText()).catch(() => "");
+await shot("09-import-preview");
+await page.click(".modal >> text=Replace");
+await page.waitForTimeout(500);
+await page.click('[data-testid="confirm-import"]');
+await page.waitForTimeout(2500);
+const reimported = await api("GET", "/routes");
+check("the UI import previews the file and replaces the network",
+  /4 routes/.test(summary.replace(/\s+/g, " ")) && reimported.length === 4 && reimported.reduce((n, r) => n + r.busCount, 0) === pkg.buses.length,
+  `${summary.replace(/\s+/g, " ")} -> ${reimported.length} routes`);
+
+check("no console errors or warnings", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
