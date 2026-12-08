@@ -285,6 +285,7 @@ const b1 = (await api("GET", "/sim/buses")).find((b) => b.busId === running.busI
 await clickAt([b1.lon, b1.lat]);
 await page.waitForTimeout(600);
 check("clicking a bus opens the inspector", (await page.locator(".section h3", { hasText: running.busId }).count()) === 1);
+await shot("08-live-inspector");
 await page.click("text=Force offline");
 await page.waitForTimeout(600);
 const offView = (await api("GET", "/sim/buses")).find((b) => b.busId === running.busId);
@@ -381,6 +382,28 @@ const moved = (await api("GET", "/stops")).find((x) => x.id === stadium.id);
 check("dragging a stop moves it and keeps it on its route", haversine([moved.lon, moved.lat], [stadium.lon, stadium.lat]) > 3 && moved.routes.includes("R2"),
   `${haversine([moved.lon, moved.lat], [stadium.lon, stadium.lat]).toFixed(1)} m, routes ${moved.routes}`);
 
+// ---- edit a route path: drag one vertex, save, stops stay attached
+await tab("routes");
+const r1Before = (await api("GET", "/routes")).find((r) => r.code === "R1");
+await page.click('li[data-route="R1"]');
+await page.click("text=Edit path");
+await fit(r1Before.coordinates);
+const vIdx = Math.floor(r1Before.coordinates.length / 2);
+const [vx, vy] = await screen(r1Before.coordinates[vIdx]);
+await page.mouse.move(vx, vy);
+await page.mouse.down();
+await page.mouse.move(vx + 4, vy + 6, { steps: 4 });
+await page.mouse.move(vx + 9, vy + 12, { steps: 4 });
+await page.mouse.up();
+const pointsNow = await page.evaluate(() => document.querySelector(".draft-stats b")?.textContent);
+check("edit path keeps all points while dragging one", Number(pointsNow) === r1Before.coordinates.length, `${pointsNow} points`);
+await page.click('[data-testid="save-route"]');
+await page.waitForTimeout(900);
+const r1After = (await api("GET", "/routes")).find((r) => r.code === "R1");
+const shifted = haversine(r1Before.coordinates[vIdx], r1After.coordinates[vIdx]);
+check("dragged vertex moved and the route was re-saved", shifted > 5 && r1After.version > r1Before.version && r1After.stops.length >= 2,
+  `${shifted.toFixed(1)} m, version ${r1Before.version} -> ${r1After.version}, ${r1After.stops.length} stops`);
+
 // ---- export / import round trip must not duplicate anything
 const before = { stops: (await api("GET", "/stops")).length, routes: (await api("GET", "/routes")).length, buses: (await api("GET", "/buses")).length };
 const pkg = await api("GET", "/network/export?includeConditions=true");
@@ -413,6 +436,15 @@ const stAfter = await api("GET", "/sim/state");
 check("deleting a route removes its buses and the simulation keeps ticking",
   stAfter.routes === 3 && stAfter.buses < busesBefore && stAfter.tick > t0,
   `${stAfter.routes} routes, ${stAfter.buses} buses (was ${busesBefore}), tick ${t0} -> ${stAfter.tick}`);
+
+// ---- basemap switch keeps routes, stops and buses
+for (const label of ["Streets", "OSM", "Light"]) {
+  await page.click(`.basemap-switch >> text="${label}"`);
+  await page.waitForFunction(() => window.__vsimMap.isStyleLoaded() && window.__vsimMap.getLayer("route-line"), null, { timeout: 15000 }).catch(() => undefined);
+  await mapIdle();
+  const ok = await page.evaluate(() => !!window.__vsimMap.getLayer("route-line") && !!window.__vsimMap.getLayer("stops-circle") && !!window.__vsimMap.getLayer("buses-circle"));
+  check(`basemap ${label} keeps the overlay layers`, ok);
+}
 
 check("no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();

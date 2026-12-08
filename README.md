@@ -10,7 +10,7 @@ A standalone simulator for Velocity Bus. It has two jobs:
 
 Flutter never talks to the simulator. Passengers only read the Spring API.
 
-![Live debug view with 156 buses](docs/images/live-debug.png)
+![Live debug view with 118 buses](docs/images/live-debug.png)
 
 ![Curating routes on the Addis Ababa map](docs/images/curation.png)
 
