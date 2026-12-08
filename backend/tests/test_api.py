@@ -243,3 +243,21 @@ def test_author_names_in_any_script_are_recorded(client):
     assert r.status_code == 201 and r.json()["createdBy"] == "አበበ ቢቂላ"
     r = client.post("/api/v1/stops", json={"lat": 9.02, "lon": 38.75}, headers={"X-Author": "x" * 500})
     assert r.json()["createdBy"] == "x" * 80
+
+
+def test_codes_colors_and_seeds_are_checked(client):
+    line = [[38.80, 9.05], [38.81, 9.06]]
+    for body in ({"code": "R\n1"}, {"code": "R\u200b1"}, {"color": "red;}"}, {"color": "#12345"}):
+        r = client.post("/api/v1/routes", json={"coordinates": line, "force": True, **body})
+        assert r.status_code == 422, body
+    r = client.post("/api/v1/stops", json={"lat": 9.0, "lon": 38.7, "code": "S\t1"})
+    assert r.status_code == 422
+    r = client.post("/api/v1/routes", json={"coordinates": line, "name": "Bole\nRoad \u202eX", "color": "#AbCdEf"})
+    assert r.status_code == 201 and r.json()["name"] == "Bole Road X" and r.json()["color"] == "#AbCdEf"
+    r = client.post("/api/v1/routes", json={"coordinates": [[38.70, 9.0], [38.71, 9.01]], "code": "ሀ1", "name": "መስቀል 🚌"})
+    assert r.status_code == 201 and r.json()["code"] == "ሀ1"
+    assert client.post("/api/v1/sim/reset", json={"seed": 2**80}).status_code == 422
+    assert client.post("/api/v1/sim/reset", json={"seed": -(2**53 - 1)}).status_code == 200
+    exported = client.get("/api/v1/network/export").json()
+    r = client.post("/api/v1/network/import", json={"package": exported, "mode": "replace", "dryRun": True})
+    assert r.json()["ok"], r.json()

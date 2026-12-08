@@ -7,6 +7,7 @@ where it is in the file (``routes[2].geometry``), so a person can fix the file i
 from __future__ import annotations
 
 import math
+import unicodedata
 from typing import Any
 
 from ..geo import Polyline
@@ -56,7 +57,7 @@ def _code(rep: PackageReport, where: str, value: Any, max_len: int) -> str | Non
     if len(value) > max_len:
         rep.error(where, f"is longer than {max_len} characters")
         return None
-    if any(ch.isspace() and ch != " " for ch in value) or any(ord(ch) < 32 for ch in value):
+    if any(unicodedata.category(ch) in ("Cc", "Cf") for ch in value):
         rep.error(where, "contains tabs, line breaks or control characters")
         return None
     return value

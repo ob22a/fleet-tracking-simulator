@@ -2898,13 +2898,16 @@
           "seed": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "integer",
+                "maximum": 9007199254740991.0,
+                "minimum": -9007199254740991.0
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Seed"
+            "title": "Seed",
+            "description": "Must fit in a JavaScript number."
           }
         },
         "additionalProperties": false,
@@ -2989,13 +2992,14 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 16
+                "pattern": "^#[0-9a-fA-F]{6}$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Color"
+            "title": "Color",
+            "description": "#rrggbb"
           },
           "createTermini": {
             "type": "boolean",
@@ -3107,13 +3111,14 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 16
+                "pattern": "^#[0-9a-fA-F]{6}$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Color"
+            "title": "Color",
+            "description": "#rrggbb"
           },
           "attachStops": {
             "type": "string",

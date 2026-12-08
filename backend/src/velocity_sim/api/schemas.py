@@ -2,9 +2,26 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+import unicodedata
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+
+def _plain_code(value: str) -> str:
+    if any(unicodedata.category(ch) in ("Cc", "Cf") for ch in value):
+        raise ValueError("must not contain tabs, line breaks or other control characters")
+    return value
+
+
+def _tidy_text(value: str) -> str:
+    # Line breaks and invisible control characters in names are turned into spaces.
+    return " ".join("".join(" " if unicodedata.category(ch) in ("Cc", "Cf") and ch != "\u200d" else ch
+                            for ch in value).split())
+
+
+Code = Annotated[str, AfterValidator(_plain_code)]
+Text = Annotated[str, AfterValidator(_tidy_text)]
 
 
 class _In(BaseModel):
@@ -14,8 +31,8 @@ class _In(BaseModel):
 class StopIn(_In):
     lat: float = Field(..., ge=-90, le=90)
     lon: float = Field(..., ge=-180, le=180)
-    name: str | None = Field(None, max_length=200)
-    code: str | None = Field(None, max_length=64, description="Generated from the name when empty.")
+    name: Text | None = Field(None, max_length=200)
+    code: Code | None = Field(None, max_length=64, description="Generated from the name when empty.")
     isTerminus: bool = False
     attachToRoutes: bool = Field(True, description="Attach to every route that passes within stopSnapMaxMeters.")
 
@@ -23,20 +40,20 @@ class StopIn(_In):
 class StopPatch(_In):
     lat: float | None = Field(None, ge=-90, le=90)
     lon: float | None = Field(None, ge=-180, le=180)
-    name: str | None = Field(None, max_length=200)
-    code: str | None = Field(None, max_length=64)
+    name: Text | None = Field(None, max_length=200)
+    code: Code | None = Field(None, max_length=64)
     isTerminus: bool | None = None
     version: int | None = Field(None, description="Optimistic concurrency: the version you loaded.")
 
 
 class RouteIn(_In):
     coordinates: list[list[float]] = Field(..., min_length=2, max_length=20000, description="[[lon, lat], ...] start -> end")
-    code: str | None = Field(None, max_length=32, description="Next free R<n> when empty.")
-    name: str | None = Field(None, max_length=200)
-    color: str | None = Field(None, max_length=16)
+    code: Code | None = Field(None, max_length=32, description="Next free R<n> when empty.")
+    name: Text | None = Field(None, max_length=200)
+    color: str | None = Field(None, pattern=r"^#[0-9a-fA-F]{6}$", description="#rrggbb")
     createTermini: bool = Field(True, description="Create terminus stops at both ends when none is near.")
-    startName: str | None = Field(None, max_length=200)
-    endName: str | None = Field(None, max_length=200)
+    startName: Text | None = Field(None, max_length=200)
+    endName: Text | None = Field(None, max_length=200)
     attachStops: Literal["auto"] | list[str] = Field("auto", description="'auto' = all stops near the path.")
     force: bool = Field(False, description="Save even if a near-identical path exists.")
 
@@ -48,9 +65,9 @@ class RouteCheckIn(_In):
 
 class RoutePatch(_In):
     coordinates: list[list[float]] | None = Field(None, min_length=2, max_length=20000)
-    code: str | None = Field(None, max_length=32)
-    name: str | None = Field(None, max_length=200)
-    color: str | None = Field(None, max_length=16)
+    code: Code | None = Field(None, max_length=32)
+    name: Text | None = Field(None, max_length=200)
+    color: str | None = Field(None, pattern=r"^#[0-9a-fA-F]{6}$", description="#rrggbb")
     attachStops: Literal["auto", "keep"] = "keep"
     force: bool = False
     version: int | None = None
@@ -87,8 +104,8 @@ class BusIn(_In):
     routeId: str | None = None
     routeCode: str | None = None
     count: int = Field(1, ge=1, le=200, description="Create this many buses at once.")
-    prefix: str | None = Field(None, max_length=40, description="Code prefix; codes become <prefix>-01, -02, ...")
-    code: str | None = Field(None, max_length=64, description="Exact code (only with count=1).")
+    prefix: Code | None = Field(None, max_length=40, description="Code prefix; codes become <prefix>-01, -02, ...")
+    code: Code | None = Field(None, max_length=64, description="Exact code (only with count=1).")
     queueOrder: int | None = None
     overrides: dict[str, Any] | None = Field(None, description="Per-bus knobs, e.g. {\"baseSpeedMps\": 6}.")
     active: bool = True
@@ -119,7 +136,7 @@ class StepIn(_In):
 
 
 class ResetIn(_In):
-    seed: int | None = None
+    seed: int | None = Field(None, ge=-(2**53 - 1), le=2**53 - 1, description="Must fit in a JavaScript number.")
 
 
 class SpeedIn(_In):
