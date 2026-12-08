@@ -1331,6 +1331,88 @@
         }
       }
     },
+    "/api/v1/buses/delete": {
+      "post": {
+        "tags": [
+          "network"
+        ],
+        "summary": "Delete Buses",
+        "description": "Remove many buses at once; the simulator reloads the network once instead of per bus.",
+        "operationId": "delete_buses_api_v1_buses_delete_post",
+        "parameters": [
+          {
+            "name": "X-Admin-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Admin-Token"
+            }
+          },
+          {
+            "name": "X-Author",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Who is making the change.",
+              "title": "X-Author"
+            },
+            "description": "Who is making the change."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusDeleteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "title": "Response Delete Buses Api V1 Buses Delete Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/network/validate": {
       "get": {
         "tags": [
@@ -2681,6 +2763,26 @@
           "action"
         ],
         "title": "BusAction"
+      },
+      "BusDeleteIn": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Ids",
+            "description": "Bus ids or codes."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "BusDeleteIn"
       },
       "BusIn": {
         "properties": {

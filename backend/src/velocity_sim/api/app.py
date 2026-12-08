@@ -224,6 +224,13 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
         await _changed(who)
         return out
 
+    @api.post("/buses/delete", tags=["network"], dependencies=w)
+    async def delete_buses(body: S.BusDeleteIn, who: str = Depends(author)) -> dict[str, int]:
+        """Remove many buses at once; the simulator reloads the network once instead of per bus."""
+        n = await run(store.delete_buses, body.ids, who)
+        await _changed(who)
+        return {"deleted": n}
+
     @api.delete("/buses/{key}", tags=["network"], status_code=204, dependencies=w)
     async def delete_bus(key: str, who: str = Depends(author)) -> Response:
         await run(store.delete_bus, key, who)

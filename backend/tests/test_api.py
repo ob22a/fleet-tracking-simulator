@@ -261,3 +261,13 @@ def test_codes_colors_and_seeds_are_checked(client):
     exported = client.get("/api/v1/network/export").json()
     r = client.post("/api/v1/network/import", json={"package": exported, "mode": "replace", "dryRun": True})
     assert r.json()["ok"], r.json()
+
+
+def test_many_buses_are_removed_in_one_call(client):
+    r = client.post("/api/v1/routes", json={"coordinates": [[38.70, 9.0], [38.71, 9.01]], "createTermini": True})
+    made = client.post("/api/v1/buses", json={"routeId": r.json()["id"], "count": 120}).json()
+    ids = [b["id"] for b in (made if isinstance(made, list) else made["buses"])]
+    assert client.post("/api/v1/buses/delete", json={"ids": ids[:3] + ["nope"]}).status_code == 404
+    assert len(client.get("/api/v1/buses").json()) == 120  # nothing removed
+    assert client.post("/api/v1/buses/delete", json={"ids": ids}).json() == {"deleted": 120}
+    assert client.get("/api/v1/buses").json() == []

@@ -111,6 +111,10 @@ class BusIn(_In):
     active: bool = True
 
 
+class BusDeleteIn(_In):
+    ids: list[str] = Field(..., min_length=1, max_length=10000, description="Bus ids or codes.")
+
+
 class BusPatch(_In):
     routeId: str | None = None
     routeCode: str | None = None

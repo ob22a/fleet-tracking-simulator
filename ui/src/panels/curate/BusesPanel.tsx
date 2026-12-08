@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { del, describeError, patch, post } from "../../api/client";
+import { describeError, patch, post } from "../../api/client";
 import type { Bus } from "../../api/types";
 import { useApp } from "../../state/store";
 import { ConfirmButton, Empty, Field, Section, Swatch, num } from "../../components/ui";
@@ -31,7 +31,7 @@ export default function BusesPanel() {
   };
   const removeAll = async (list: Bus[]) => {
     try {
-      for (const b of list) await del(`/buses/${b.id}`);
+      await post("/buses/delete", { ids: list.map((b) => b.id) });
       await refreshNetwork();
     } catch (e) {
       toast("error", describeError(e));

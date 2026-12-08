@@ -547,6 +547,15 @@ class NetworkStore:
             self._audit(s, author, "delete", "bus", b, f"Removed bus {b.code}", self.bus_dict(b))
             s.delete(b)
 
+    def delete_buses(self, keys: list[str], author: str) -> int:
+        """Remove many buses in one transaction (all or nothing: an unknown id removes none)."""
+        with self.session() as s:
+            found = [self._get(s, Bus, k, "bus") for k in dict.fromkeys(keys)]
+            for b in found:
+                self._audit(s, author, "delete", "bus", b, f"Removed bus {b.code}", self.bus_dict(b))
+                s.delete(b)
+            return len(found)
+
     # ----------------------------------------------------------------- audit
     def audit(self, limit: int = 100, entity: str | None = None, author: str | None = None) -> list[dict[str, Any]]:
         with self.session() as s:
