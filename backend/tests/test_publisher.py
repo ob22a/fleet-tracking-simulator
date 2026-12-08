@@ -105,3 +105,9 @@ def test_offline_reporting_modes(mode, expected):
     eng.go_offline("B")
     batch = build_batch(eng, _cfg(offlineReporting=mode), "run")
     assert len(batch["vehicles"]) == expected
+
+
+def test_two_runs_started_in_the_same_second_never_share_batch_ids():
+    from velocity_sim.publisher import _new_run_id
+
+    assert len({_new_run_id() for _ in range(50)}) == 50

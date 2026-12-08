@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import asyncio
+import secrets
 from collections import deque
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -21,6 +22,11 @@ from .engine import Engine
 
 def _now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _new_run_id() -> str:
+    """Unique per run, even for two resets within one second (a repeated batchId would be dropped as a duplicate)."""
+    return datetime.now(UTC).strftime("%Y%m%d%H%M%S") + secrets.token_hex(2)
 
 
 def build_batch(engine: Engine, cfg: SimConfig, run_id: str) -> dict[str, Any]:
@@ -48,14 +54,14 @@ class IngestPublisher:
         self.on_event = on_event or (lambda kind, msg: None)
         self.queue: deque[dict[str, Any]] = deque()
         self.wake = asyncio.Event()
-        self.run_id = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
+        self.run_id = _new_run_id()
         self.status: dict[str, Any] = {"state": "disabled", "sent": 0, "failed": 0, "dropped": 0, "retries": 0,
                                        "lastBatchId": None, "lastStatus": None, "lastError": None,
                                        "lastSentAt": None, "queueDepth": 0, "target": None}
         self._stopped = False
 
     def new_run(self) -> None:
-        self.run_id = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
+        self.run_id = _new_run_id()
         self.queue.clear()
 
     def offer(self, engine: Engine) -> None:
