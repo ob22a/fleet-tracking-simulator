@@ -144,3 +144,12 @@ def test_several_simulators_can_start_on_one_empty_postgres_at_once(new_store_ur
         stores = list(pool.map(lambda _: NetworkStore(url), range(6)))
     stores[0].create_route({"coordinates": LINE}, "a")
     assert all(len(st.list_routes()) == 1 for st in stores)
+
+
+def test_route_must_be_long_enough_to_drive(store):
+    with pytest.raises(ProblemError) as exc:
+        store.create_route({"coordinates": [[38.7, 9.0], [38.70001, 9.0]]}, "a")
+    assert exc.value.status == 422
+    with pytest.raises(ProblemError):
+        store.create_route({"coordinates": [[38.7, 9.0], [38.7, 9.0]]}, "a")
+    assert store.create_route({"coordinates": [[38.7, 9.0], [38.7006, 9.0]]}, "a")["code"] == "R1"

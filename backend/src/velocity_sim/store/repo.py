@@ -41,6 +41,9 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")[:28]
 
 
+MIN_ROUTE_LENGTH_M = 50.0
+
+
 class NetworkStore:
     def __init__(self, url: str, *, base_dir: Path | None = None, snap_max_m: float = 40.0,
                  dedup_threshold_m: float = 25.0) -> None:
@@ -274,9 +277,13 @@ class NetworkStore:
             pts = [(float(c[0]), float(c[1])) for c in coords]
             if any(not (-180 <= x <= 180 and -90 <= y <= 90) for x, y in pts):
                 raise ValueError("coordinate out of range")
-            return Polyline(pts)
+            line = Polyline(pts)
+            if line.length_m < MIN_ROUTE_LENGTH_M:
+                raise ValueError(f"the path is only {line.length_m:.0f} m long; a route needs at least "
+                                 f"{MIN_ROUTE_LENGTH_M:.0f} m")
+            return line
         except (TypeError, ValueError, IndexError) as exc:
-            raise invalid("A route needs at least two distinct [lon, lat] points.",
+            raise invalid("A route needs at least two distinct [lon, lat] points, 50 m or more apart.",
                           [violation("route.geometry", str(exc), "route")]) from exc
 
     def find_duplicate(self, s: Session, line: Polyline, exclude_id: str | None = None) -> dict[str, Any] | None:
