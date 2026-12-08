@@ -11,7 +11,7 @@ import asyncio
 import secrets
 from collections import deque
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -22,6 +22,8 @@ from .engine import Engine
 
 def _now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+FUTURE_LIMIT_S = 60  # Spring rejects observedAt too far ahead of its own clock
 
 
 def _new_run_id() -> str:
@@ -75,6 +77,10 @@ class IngestPublisher:
         if cfg.simulation.time_scale > 1 and not ing.allow_fast_clock:
             self.status["state"] = "paused"
             self.status["lastError"] = "timeScale > 1: observedAt would run ahead of real time (set ingest.allowFastClock)"
+            return
+        if engine.sim_time - datetime.now(UTC) > timedelta(seconds=FUTURE_LIMIT_S):
+            self.status["state"] = "paused"
+            self.status["lastError"] = "simulated clock is ahead of real time (fast run or step burst); not sending until it is back"
             return
         if engine.tick % ing.every_ticks:
             return

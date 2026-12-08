@@ -7,6 +7,7 @@ import contextlib
 import json
 import logging
 import time
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -18,6 +19,7 @@ from .publisher import IngestPublisher
 from .store import NetworkStore
 
 log = logging.getLogger("velocity_sim")
+CLOCK_DRIFT_S = 30  # re-anchor the clock when it runs this far ahead of real time
 
 
 class Hub:
@@ -79,6 +81,10 @@ class SimRunner:
             interval = self.config.simulation.tick_seconds / self.config.simulation.time_scale
             if self.status == "running":
                 async with self._lock:
+                    e = self.engine
+                    if (self.config.simulation.time_scale <= 1 and e.follows_wall_clock
+                            and e.sim_time - datetime.now(UTC) > timedelta(seconds=CLOCK_DRIFT_S)):
+                        e.anchor_clock()  # a big manual step burst ran the clock ahead of real time
                     await self._tick()
                 next_at += interval
                 delay = next_at - time.monotonic()

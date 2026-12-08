@@ -126,6 +126,11 @@ class Engine:
     def sim_time(self) -> datetime:
         return self._clock
 
+    @property
+    def follows_wall_clock(self) -> bool:
+        """False when the run was given a fixed start time, which the clock must keep."""
+        return self._start_time_override is None and not self.config.simulation.start_time
+
     def anchor_clock(self, now: datetime | None = None) -> None:
         """Make the simulated clock equal to the wall clock (used when real time resumes after a fast run or a pause)."""
         self._clock = (now or datetime.now(UTC)).astimezone(UTC).replace(microsecond=0)

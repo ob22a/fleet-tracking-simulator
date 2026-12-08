@@ -202,3 +202,23 @@ def test_config_view_never_exposes_secrets(tmp_path, new_store_url):
 
     assert "hunter2" not in mask_url("postgresql+psycopg://velocity:hunter2@db.example.com:5432/velocity_sim")
     assert mask_url("sqlite:///data/x.db") == "sqlite:///data/x.db"
+
+
+def test_step_burst_never_sends_future_timestamps_and_clock_recovers(client, received):
+    """Stepping hundreds of ticks runs the clock ahead of real time; Spring would reject those positions."""
+    import time
+    from datetime import UTC, datetime, timedelta
+
+    client.post("/api/v1/routes", json={"coordinates": LINE})
+    client.post("/api/v1/buses", json={"routeCode": "R1", "count": 2})
+    client.post("/api/v1/sim/step", json={"ticks": 200})  # tickSeconds is 1 in this fixture: 200 s ahead
+    time.sleep(0.5)
+    limit = datetime.now(UTC) + timedelta(seconds=61)
+    sent = [v["observedAt"] for b in received["positions"] for v in b["vehicles"]]
+    assert sent, "the first ticks of the burst are still real-time and should be sent"
+    assert all(datetime.fromisoformat(t.replace("Z", "+00:00")) <= limit for t in sent)
+    client.post("/api/v1/sim/start")
+    time.sleep(1.5)  # the loop notices the drift and re-anchors
+    now = datetime.fromisoformat(client.get("/api/v1/sim/state").json()["simTime"].replace("Z", "+00:00"))
+    assert abs((now - datetime.now(UTC)).total_seconds()) < 5
+    client.post("/api/v1/sim/pause")
