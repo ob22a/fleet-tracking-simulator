@@ -23,7 +23,7 @@ from .engine import Engine
 def _now_iso() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-FUTURE_LIMIT_S = 60  # Spring rejects observedAt too far ahead of its own clock
+FUTURE_LIMIT_S = 5  # Spring rejects observedAt ahead of its clock; going back later would also look stale
 
 
 def _new_run_id() -> str:

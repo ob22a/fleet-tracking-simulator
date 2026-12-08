@@ -98,9 +98,11 @@ def test_config_patch_validation_and_origins(client):
 def test_ingest_batches_follow_contract(client, received, repo_root):
     client.post("/api/v1/routes", json={"coordinates": LINE})
     client.post("/api/v1/buses", json={"routeCode": "R1", "count": 3})
-    client.post("/api/v1/sim/step", json={"ticks": 3})
+    for _ in range(3):  # one batch per tick (a multi-tick step burst reports only its final state)
+        client.post("/api/v1/sim/step", json={"ticks": 1})
     client.post("/api/v1/sim/buses/R1-03/actions", json={"action": "force_offline"})
-    client.post("/api/v1/sim/step", json={"ticks": 2})
+    for _ in range(2):
+        client.post("/api/v1/sim/step", json={"ticks": 1})
     deadline = time.time() + 5
     while len(received["positions"]) < 5 and time.time() < deadline:
         time.sleep(0.05)
@@ -213,9 +215,8 @@ def test_step_burst_never_sends_future_timestamps_and_clock_recovers(client, rec
     client.post("/api/v1/buses", json={"routeCode": "R1", "count": 2})
     client.post("/api/v1/sim/step", json={"ticks": 200})  # tickSeconds is 1 in this fixture: 200 s ahead
     time.sleep(0.5)
-    limit = datetime.now(UTC) + timedelta(seconds=61)
+    limit = datetime.now(UTC) + timedelta(seconds=6)
     sent = [v["observedAt"] for b in received["positions"] for v in b["vehicles"]]
-    assert sent, "the first ticks of the burst are still real-time and should be sent"
     assert all(datetime.fromisoformat(t.replace("Z", "+00:00")) <= limit for t in sent)
     client.post("/api/v1/sim/start")
     time.sleep(1.5)  # the loop notices the drift and re-anchors

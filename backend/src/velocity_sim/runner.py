@@ -19,7 +19,7 @@ from .publisher import IngestPublisher
 from .store import NetworkStore
 
 log = logging.getLogger("velocity_sim")
-CLOCK_DRIFT_S = 30  # re-anchor the clock when it runs this far ahead of real time
+CLOCK_DRIFT_S = 5  # re-anchor the clock when it runs this far ahead of real time
 
 
 class Hub:
@@ -98,9 +98,10 @@ class SimRunner:
 
     async def _tick(self, n: int = 1) -> None:
         t0 = time.perf_counter()
-        for _ in range(n):
+        for i in range(n):
             self.engine.step()
-            self.publisher.offer(self.engine)
+            if i == n - 1:  # a step burst reports its final state only
+                self.publisher.offer(self.engine)
         await self.hub.broadcast(self.engine.tick_message())
         for ev in self.engine.drain_events():
             await self.hub.broadcast(ev)
@@ -134,7 +135,7 @@ class SimRunner:
 
     async def set_status(self, status: str) -> dict[str, Any]:
         if status == "running" and self.status != "running" and self.config.simulation.time_scale <= 1:
-            self.engine.anchor_clock()  # real time resumes: observedAt must not lag behind the wall clock
+            self.engine.anchor_clock(max_lead_s=CLOCK_DRIFT_S)  # real time resumes: observedAt must not lag behind the wall clock
         self.status = status
         await self.hub.broadcast(self.status_message())
         return self.state()
@@ -176,6 +177,6 @@ class SimRunner:
             else:
                 self.engine.apply_config(new)
                 if new.simulation.time_scale <= 1 < old.simulation.time_scale:
-                    self.engine.anchor_clock()  # back to real time after a fast run: drop the head start
+                    self.engine.anchor_clock(max_lead_s=CLOCK_DRIFT_S)  # back to real time after a fast run: drop the head start
         await self.hub.broadcast({"type": "changed", "what": "config", "by": None})
         await self.hub.broadcast(self.status_message())

@@ -104,8 +104,9 @@ dropped and counted. While `timeScale > 1` the feed pauses unless `allowFastCloc
 `observedAt` is the simulated clock, which starts at the wall clock and advances by `tickSeconds` per tick.
 When real time resumes (back to 1× after a fast run, or *Run* after a pause) the clock is re-anchored to the
 wall clock, so a feed never carries timestamps from the future and Spring's "newer wins" rule keeps working.
-A large manual step burst can also run the clock ahead; the publisher skips batches more than 60 s ahead of real
-time and the loop re-anchors the clock on its next real-time tick. A fixed `simulation.startTime` is never re-anchored.
+A large manual step burst can also run the clock ahead (a burst publishes only its last tick); the publisher skips batches more than 5 s ahead of real
+time and the loop re-anchors the clock on its next real-time tick. A clock that is only a few seconds ahead is kept, never moved backwards, so Spring does not see older positions
+as stale. A fixed `simulation.startTime` is never re-anchored.
 
 ## UI (`ui/`)
 

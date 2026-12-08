@@ -131,9 +131,12 @@ class Engine:
         """False when the run was given a fixed start time, which the clock must keep."""
         return self._start_time_override is None and not self.config.simulation.start_time
 
-    def anchor_clock(self, now: datetime | None = None) -> None:
+    def anchor_clock(self, now: datetime | None = None, max_lead_s: float = 0.0) -> None:
         """Make the simulated clock equal to the wall clock (used when real time resumes after a fast run or a pause)."""
-        self._clock = (now or datetime.now(UTC)).astimezone(UTC).replace(microsecond=0)
+        now = (now or datetime.now(UTC)).astimezone(UTC).replace(microsecond=0)
+        if timedelta(0) < self._clock - now <= timedelta(seconds=max_lead_s):
+            return  # slightly ahead is harmless; moving it back would make Spring see older positions as stale
+        self._clock = now
 
     def reset(self, seed: int | None = None, start_time: datetime | None = None) -> None:
         if seed is not None:
