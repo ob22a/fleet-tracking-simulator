@@ -127,5 +127,6 @@ class SpeedIn(_In):
 
 
 class ImportIn(_In):
-    package: dict[str, Any]
-    mode: Literal["merge", "replace"] = "merge"
+    package: dict[str, Any] = Field(..., description="A network file: the same shape as GET /network/export.")
+    mode: Literal["merge", "replace"] = Field("merge", description="merge = add and update by code; replace = start over.")
+    dryRun: bool = Field(False, description="Only check the file and report what would be imported.")

@@ -246,12 +246,10 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
 
     @api.post("/network/import", tags=["network"], dependencies=w)
     async def import_network(body: S.ImportIn, who: str = Depends(author)) -> dict[str, Any]:
-        try:
-            counts = await run(store.import_package, body.package, who, body.mode)
-        except (KeyError, TypeError, ValueError) as exc:
-            raise invalid(f"Not a valid network package: {exc}") from exc
-        await _changed(who)
-        return {"imported": counts}
+        result = await run(store.import_package, body.package, who, body.mode, body.dryRun)
+        if not body.dryRun:
+            await _changed(who)
+        return result
 
     @api.post("/network/publish", tags=["network"], dependencies=w)
     async def publish(who: str = Depends(author)) -> dict[str, Any]:

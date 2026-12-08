@@ -63,6 +63,7 @@
           },
           "provenance": { "enum": ["CURATED", "SYNTHETIC_BOOTSTRAP"] },
           "addedBy": { "type": ["string", "null"] },
+          "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Optional (export for another simulator only): map colour." },
           "stops": {
             "type": "array",
             "items": {
@@ -94,7 +95,8 @@
           "busCode": { "type": "string" },
           "routeCode": { "type": "string" },
           "active": { "type": "boolean" },
-          "queueOrder": { "type": "integer" }
+          "queueOrder": { "type": "integer" },
+          "overrides": { "type": "object", "description": "Optional (export for another simulator only): per-bus knobs such as baseSpeedMps." }
         }
       }
     }

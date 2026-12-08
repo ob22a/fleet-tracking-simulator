@@ -44,6 +44,32 @@ Open <http://127.0.0.1:8099>, type your name in the top bar, then:
 `velocity-sim demo-seed` loads three illustrative Addis routes if you want something to look at
 right away.
 
+### Import a network file
+
+Instead of drawing everything, load a network file: stops, routes (with optional congestion
+segments and colours) and optionally buses. Any file from **Network → Export network** works, and so
+does a hand-written one in the same shape (see [`contracts/schemas/network-package.schema.json`](contracts/schemas/network-package.schema.json)).
+
+- **In the UI:** **Curate network → Network → Import network file…** (or the button on the empty
+  Routes tab). The file is checked first; you see what it holds and choose **Merge** (add and update by
+  code) or **Replace** (start over). A file with problems is refused whole, with a list of what is wrong
+  and where (`routes[2].geometry: is only 12 m long…`).
+- **From the command line** (writes straight into the configured database; a running simulator picks
+  the change up within a second or two):
+
+```bash
+backend/.venv/bin/velocity-sim import-network samples/addis-test-network.json --dry-run   # check only
+backend/.venv/bin/velocity-sim import-network samples/addis-test-network.json             # merge
+backend/.venv/bin/velocity-sim import-network my-network.json --mode replace --author meron
+backend/.venv/bin/velocity-sim export-network --out my-network.json                        # the reverse
+```
+
+Use `--store <url>` to target another database and `--config` for another config file. The HTTP
+equivalent is `POST /api/v1/network/import` with `{"package": {...}, "mode": "merge", "dryRun": true}`.
+
+`samples/` is git-ignored: put your own network files there. The delivered copy of this repo ships
+`samples/addis-test-network.json`, the Addis corridors used while testing.
+
 ### Developing the UI
 
 ```bash

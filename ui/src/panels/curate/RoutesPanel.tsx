@@ -4,6 +4,7 @@ import type { Route } from "../../api/types";
 import { formatDistance, lineLength } from "../../map/geo";
 import { focusLine, useApp } from "../../state/store";
 import { ConfirmButton, Empty, Field, Modal, Section, Swatch, timeAgo } from "../../components/ui";
+import { ImportButton } from "./ImportNetwork";
 
 const PALETTE = ["#2563eb", "#db2777", "#059669", "#d97706", "#7c3aed", "#0891b2", "#dc2626", "#4d7c0f"];
 
@@ -23,7 +24,10 @@ function RouteList() {
       <Section title={`Routes (${routes.length})`} actions={<button className="primary" onClick={start}>+ Draw route</button>}>
         <p className="hint">Each route is one corridor drawn from its start terminus to its end terminus. Buses run it
           outbound, then reverse and run it back inbound.</p>
-        {routes.length === 0 && <Empty>No routes yet. Press <b>Draw route</b> and click along a road on the map.</Empty>}
+        {routes.length === 0 && (
+          <Empty>No routes yet. Press <b>Draw route</b> and click along a road on the map, or load a network file
+            someone exported.<div className="btn-row center"><ImportButton label="Import network file…" /></div></Empty>
+        )}
         <ul className="list">
           {routes.map((r) => (
             <li key={r.id} className={r.id === selectedRouteId ? "selected" : ""} data-route={r.code}

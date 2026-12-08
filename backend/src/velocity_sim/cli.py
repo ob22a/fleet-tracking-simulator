@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Any
 
 from .paths import CONFIG_DIR, DEFAULT_CONFIG, REPO_ROOT
 
@@ -108,6 +109,67 @@ def _cmd_demo_seed(args: argparse.Namespace) -> int:
     return 0
 
 
+def _open_store(args: argparse.Namespace) -> tuple[Any, Any]:
+    from .config import ConfigManager
+    from .store import NetworkStore
+
+    cfg = ConfigManager(args.config).config
+    base = Path(args.config).resolve().parent.parent
+    return cfg, NetworkStore(args.store or cfg.store.url, base_dir=base, snap_max_m=cfg.curation.stop_snap_max_meters,
+                             dedup_threshold_m=cfg.curation.dedup_mean_distance_meters)
+
+
+def _cmd_import_network(args: argparse.Namespace) -> int:
+    """Load a network file (stops, routes, optional congestion and buses) straight into the database."""
+    import json
+
+    from .errors import ProblemError
+    from .store import mask_url
+
+    try:
+        pkg = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        print(f"error: {args.file} does not exist", file=sys.stderr)
+        return 2
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        print(f"error: {args.file} is not valid JSON: {exc}", file=sys.stderr)
+        return 2
+    cfg, store = _open_store(args)
+    try:
+        result = store.import_package(pkg, author=args.author or cfg.curation.author, mode=args.mode, dry_run=args.dry_run)
+    except ProblemError as exc:
+        print(f"error: {exc.detail}", file=sys.stderr)
+        for v in exc.violations or []:
+            if v.get("severity") == "error":
+                print(f"  - {v['message']}", file=sys.stderr)
+        return 1
+    c = result["imported"]
+    verb = "would import" if args.dry_run else f"imported into {mask_url(store.url)} ({args.mode})"
+    print(f"{verb}: {c['stops']} stops, {c['routes']} routes, {c['segments']} congestion segments, {c['buses']} buses")
+    for w in result["warnings"]:
+        print(f"  warning: {w}")
+    if not args.dry_run:
+        print("A running simulator on this database picks the change up within a second or two.")
+    return 0
+
+
+def _cmd_export_network(args: argparse.Namespace) -> int:
+    """Write the current network to a file that import-network (or the UI's Import) can load again."""
+    import json
+
+    cfg, store = _open_store(args)
+    pkg = store.export_package(fixture_set=cfg.curation.fixture_set, instance=cfg.ingest.simulator_instance,
+                               author=args.author or cfg.curation.author, include_conditions=not args.spring_only)
+    text = json.dumps(pkg, indent=2, ensure_ascii=False) + "\n"
+    if args.out == "-":
+        sys.stdout.write(text)
+    else:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}: {len(pkg['stops'])} stops, {len(pkg['routes']) // 2} routes, {len(pkg['buses'])} buses")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="velocity-sim", description="Velocity Bus simulator")
     p.add_argument("--config", default=str(DEFAULT_CONFIG), help="path to simulator.config.yaml")
@@ -147,6 +209,23 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--author")
     s.add_argument("--mode", choices=["merge", "replace"], default="merge")
     s.set_defaults(func=_cmd_demo_seed)
+
+    s = sub.add_parser("import-network", help="load a network file (stops, routes, buses) into the database")
+    s.add_argument("file", help="JSON file in the export format, e.g. samples/addis-test-network.json")
+    s.add_argument("--mode", choices=["merge", "replace"], default="merge",
+                   help="merge = add and update by code (default); replace = delete the current network first")
+    s.add_argument("--dry-run", action="store_true", help="only check the file")
+    s.add_argument("--store", help="override store.url")
+    s.add_argument("--author", help="name recorded in the change history")
+    s.set_defaults(func=_cmd_import_network)
+
+    s = sub.add_parser("export-network", help="write the network to a file that import-network can load")
+    s.add_argument("--out", default="network-export.json", help="file to write, or - for stdout")
+    s.add_argument("--spring-only", action="store_true",
+                   help="leave out congestion segments, colours and bus knobs (the exact package Spring receives)")
+    s.add_argument("--store", help="override store.url")
+    s.add_argument("--author")
+    s.set_defaults(func=_cmd_export_network)
 
     s = sub.add_parser("config-check", help="validate the config file")
     s.set_defaults(func=_cmd_config_check)

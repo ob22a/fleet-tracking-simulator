@@ -25,6 +25,7 @@ from ..engine.network import INBOUND, OUTBOUND, NetworkRT, to_measure
 from ..errors import conflict, invalid, not_found, violation
 from ..geo import Polyline, haversine_m, path_similarity
 from .models import SCHEMA_VERSION, AuditEntry, Base, Bus, Meta, PublishEntry, Route, RouteStop, Segment, Stop
+from .package import MIN_ROUTE_LENGTH_M, check_package, outbound_records
 
 PALETTE = ["#2563eb", "#db2777", "#059669", "#d97706", "#7c3aed", "#0891b2", "#dc2626", "#4d7c0f", "#c026d3", "#0f766e"]
 
@@ -41,7 +42,6 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")[:28]
 
 
-MIN_ROUTE_LENGTH_M = 50.0
 
 
 class NetworkStore:
@@ -650,6 +650,7 @@ class NetworkStore:
                     "stops": [{"stopCode": c, "sequence": i + 1, "measure": round(m, 6)} for i, (m, c) in enumerate(seq)],
                 }
                 if include_conditions and direction == OUTBOUND:
+                    rec["color"] = r["color"]
                     rec["conditions"] = [{k: sg[k] for k in ("fromPos", "toPos", "congestionLikelihood",
                                                              "speedFactorWhenCongested", "holdTicksMin",
                                                              "holdTicksMax", "notes")} for sg in r["segments"]]
@@ -663,70 +664,95 @@ class NetworkStore:
                       for s in stops],
             "routes": out_routes,
             "buses": [{"busCode": b["code"], "routeCode": b["routeCode"], "active": b["active"],
-                       "queueOrder": b["queueOrder"]} for b in buses],
+                       "queueOrder": b["queueOrder"],
+                       **({"overrides": b["overrides"]} if include_conditions and b.get("overrides") else {})}
+                      for b in buses],
         }
 
-    def import_package(self, pkg: dict[str, Any], author: str, mode: str = "merge") -> dict[str, int]:
-        """Load a package (from another simulator or a backup). Outbound route records carry the geometry."""
-        counts = {"stops": 0, "routes": 0, "buses": 0, "segments": 0}
+    def check_import(self, pkg: Any, mode: str = "merge") -> Any:
+        """Validate a package against the file itself and, for merges, what is already in the database."""
+        with self.session() as s:
+            stops = set(s.scalars(select(Stop.code)))
+            routes = set(s.scalars(select(Route.code)))
+        return check_package(pkg, existing_stop_codes=stops, existing_route_codes=routes, mode=mode)
+
+    def import_package(self, pkg: dict[str, Any], author: str, mode: str = "merge",
+                       dry_run: bool = False) -> dict[str, Any]:
+        """Load a package (an export, a backup or a hand-written file). All or nothing: any problem aborts the import.
+
+        Outbound route records carry the geometry; a route given only inbound is reversed. Returns counts and warnings.
+        """
+        if mode not in ("merge", "replace"):
+            raise invalid("mode must be 'merge' or 'replace'")
+        rep = self.check_import(pkg, mode)
+        if rep.errors:
+            n = len(rep.errors)
+            raise invalid(f"The file has {n} problem{'s' if n > 1 else ''}; nothing was imported. "
+                          f"First: {rep.errors[0]['where']}: {rep.errors[0]['message']}", rep.as_violations())
+        routes_in = outbound_records(pkg)
+        counts = {"stops": len(pkg.get("stops") or []), "routes": len(routes_in), "buses": len(pkg.get("buses") or []),
+                  "segments": sum(len(r.get("conditions") or []) for r in routes_in)}
+        warnings = [f"{w['where']}: {w['message']}" for w in rep.warnings]
+        if dry_run:
+            return {"imported": counts, "warnings": warnings, "dryRun": True}
+        who = (author or "unknown")[:80]
         with self.session() as s:
             if mode == "replace":
                 for model in (Bus, Segment, RouteStop, Route, Stop):
                     for obj in s.scalars(select(model)).all():
                         s.delete(obj)
                 s.flush()
-            for sp in pkg.get("stops", []):
+            for sp in pkg.get("stops") or []:
                 st = s.scalars(select(Stop).where(Stop.code == sp["code"])).first()
                 if st is None:
-                    st = Stop(code=sp["code"], created_by=sp.get("addedBy") or author)
+                    st = Stop(code=sp["code"], created_by=(sp.get("addedBy") or who)[:80])
                     s.add(st)
                 st.name, st.lat, st.lon = sp.get("name") or sp["code"], sp["location"]["lat"], sp["location"]["lon"]
-                st.is_terminus, st.provenance, st.updated_by = sp.get("isTerminus", False), sp.get("provenance", "CURATED"), author
-                counts["stops"] += 1
+                st.is_terminus, st.provenance, st.updated_by = sp.get("isTerminus", False), sp.get("provenance", "CURATED"), who
             s.flush()
-            for rp in pkg.get("routes", []):
-                if rp.get("direction", OUTBOUND) != OUTBOUND:
-                    continue
+            for rp in routes_in:
                 line = Polyline(rp["geometry"]["coordinates"])
                 r = s.scalars(select(Route).where(Route.code == rp["code"])).first()
                 if r is None:
-                    r = Route(code=rp["code"], created_by=rp.get("addedBy") or author)
+                    r = Route(code=rp["code"], created_by=(rp.get("addedBy") or who)[:80])
                     s.add(r)
-                r.name, r.coordinates, r.length_m = rp.get("name") or rp["code"], [list(c) for c in line.coords], line.length_m
-                r.provenance, r.updated_by = rp.get("provenance", "CURATED"), author
+                r.name, r.coordinates, r.length_m = rp.get("name") or rp["code"], [list(c[:2]) for c in line.coords], line.length_m
+                r.provenance, r.updated_by = rp.get("provenance", "CURATED"), who
+                if rp.get("color"):
+                    r.color = rp["color"]
                 s.flush()
                 for rs in list(r.stops):
                     s.delete(rs)
                 for sg in list(r.segments):
                     s.delete(sg)
                 s.flush()
-                for rsp in rp.get("stops", []):
+                seen: set[str] = set()
+                for rsp in rp.get("stops") or []:
                     st = s.scalars(select(Stop).where(Stop.code == rsp["stopCode"])).first()
-                    if st:
+                    if st and st.id not in seen:
+                        seen.add(st.id)
                         pos, d = line.project((st.lon, st.lat))
                         s.add(RouteStop(route_id=r.id, stop_id=st.id, pos=pos, snap_distance_m=d))
-                for c in rp.get("conditions", []) or []:
+                for c in rp.get("conditions") or []:
                     s.add(Segment(route_id=r.id, from_pos=c["fromPos"], to_pos=c["toPos"],
                                   congestion_likelihood=c.get("congestionLikelihood"),
                                   speed_factor_when_congested=c.get("speedFactorWhenCongested"),
                                   hold_ticks_min=c.get("holdTicksMin"), hold_ticks_max=c.get("holdTicksMax"),
-                                  notes=c.get("notes") or "", created_by=author, updated_by=author))
-                    counts["segments"] += 1
-                counts["routes"] += 1
+                                  notes=str(c.get("notes") or "")[:500], created_by=who, updated_by=who))
             s.flush()
-            for bp in pkg.get("buses", []):
+            for bp in pkg.get("buses") or []:
                 r = s.scalars(select(Route).where(Route.code == bp["routeCode"])).first()
-                if r is None:
-                    continue
                 b = s.scalars(select(Bus).where(Bus.code == bp["busCode"])).first()
                 if b is None:
-                    b = Bus(code=bp["busCode"], created_by=author)
+                    b = Bus(code=bp["busCode"], created_by=who)
                     s.add(b)
-                b.route_id, b.active, b.queue_order, b.updated_by = r.id, bp.get("active", True), bp.get("queueOrder", 1), author
-                counts["buses"] += 1
-            s.add(AuditEntry(author=author, action="import", entity="network", summary=(
-                f"Imported package ({mode}): {counts['stops']} stops, {counts['routes']} routes, {counts['buses']} buses")))
-        return counts
+                b.route_id, b.active, b.queue_order, b.updated_by = r.id, bp.get("active", True), bp.get("queueOrder", 1), who
+                if bp.get("overrides") is not None:
+                    b.overrides = self._clean_overrides(bp["overrides"])
+            s.add(AuditEntry(author=who, action="import", entity="network", summary=(
+                f"Imported a network file ({mode}): {counts['stops']} stops, {counts['routes']} routes, "
+                f"{counts['buses']} buses")))
+        return {"imported": counts, "warnings": warnings}
 
 
 def mask_url(url: str) -> str:

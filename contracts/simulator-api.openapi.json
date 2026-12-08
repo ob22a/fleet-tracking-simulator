@@ -2866,7 +2866,8 @@
           "package": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Package"
+            "title": "Package",
+            "description": "A network file: the same shape as GET /network/export."
           },
           "mode": {
             "type": "string",
@@ -2875,7 +2876,14 @@
               "replace"
             ],
             "title": "Mode",
+            "description": "merge = add and update by code; replace = start over.",
             "default": "merge"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "title": "Dryrun",
+            "description": "Only check the file and report what would be imported.",
+            "default": false
           }
         },
         "additionalProperties": false,

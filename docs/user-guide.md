@@ -52,8 +52,12 @@ gate queue. In the fleet list, **on/off** takes a bus out of service and **×** 
 
 - **Check** lists problems (errors block publishing; warnings don't).
 - **Publish…** sends stops, routes and buses to Spring's network import.
-- **Export** downloads the network as JSON (optionally with congestion). **Import file…** merges or
-  replaces from such a file.
+- **Export network** downloads the network as JSON, including congestion segments, colours and bus
+  knobs, so another simulator can load it. **Spring package only** downloads exactly what Spring receives.
+- **Import network file…** checks a file first and shows what it holds. Choose **Merge** (add and update
+  by code, keep the rest) or **Replace** (start over). A file with any problem is refused whole, with a
+  list of the problems and where they are; nothing changes. The command-line equivalent is
+  `velocity-sim import-network FILE` (see the README).
 
 ### History
 

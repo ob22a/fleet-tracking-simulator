@@ -23,7 +23,8 @@ e2e/playwright-report/
 .env
 config/*.local.yaml
 
-# Local-only test helpers (never committed)
+# Local-only test helpers and network files (never committed)
+samples/
 local/
 mock_spring/
 

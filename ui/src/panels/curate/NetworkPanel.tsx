@@ -1,21 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { describeError, get, post } from "../../api/client";
 import type { Violation } from "../../api/types";
 import { useApp } from "../../state/store";
 import { Chip, Empty, Modal, Section, timeAgo } from "../../components/ui";
+import { ImportButton } from "./ImportNetwork";
 
 interface PublishEntry { id: number; at: string; author: string; target: string; revision: number; status: string;
   httpStatus: number | null; counts: Record<string, number>; error: string | null }
 
 export default function NetworkPanel() {
-  const { routes, stops, buses, toast, refreshNetwork } = useApp();
+  const { routes, stops, buses, toast } = useApp();
   const [violations, setViolations] = useState<Violation[] | null>(null);
   const [log, setLog] = useState<PublishEntry[]>([]);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
   const [importUrl, setImportUrl] = useState<string | null>(null);
-  const [mode, setMode] = useState<"merge" | "replace">("merge");
   const loadLog = () => get<PublishEntry[]>("/network/publish-log").then(setLog).catch(() => undefined);
   const validate = () => get<{ ok: boolean; violations: Violation[] }>("/network/validate").then((r) => setViolations(r.violations));
   useEffect(() => {
@@ -34,16 +33,6 @@ export default function NetworkPanel() {
     a.download = `${pkg.package?.fixtureSet ?? "network"}-r${pkg.package?.revision ?? 0}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
-  };
-  const importPkg = async (f: File) => {
-    try {
-      const pkg = JSON.parse(await f.text());
-      const r = await post<{ imported: Record<string, number> }>("/network/import", { package: pkg, mode });
-      toast("ok", `Imported ${Object.entries(r.imported).map(([k, v]) => `${v} ${k}`).join(", ")}`);
-      await refreshNetwork();
-    } catch (e) {
-      toast("error", describeError(e));
-    }
   };
   const publish = async () => {
     setBusy(true);
@@ -99,21 +88,14 @@ export default function NetworkPanel() {
       </Section>
       <Section title="Export / import">
         <div className="btn-row">
-          <button onClick={() => exportPkg(false)}>Export network</button>
-          <button onClick={() => exportPkg(true)}>Export with congestion</button>
+          <button onClick={() => exportPkg(true)} data-testid="export-network">Export network</button>
+          <button onClick={() => exportPkg(false)}>Spring package only</button>
         </div>
         <div className="btn-row">
-          <select value={mode} onChange={(e) => setMode(e.target.value as "merge" | "replace")}>
-            <option value="merge">Merge into current</option>
-            <option value="replace">Replace everything</option>
-          </select>
-          <button onClick={() => file.current?.click()}>Import file…</button>
-          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) importPkg(f);
-            e.target.value = "";
-          }} />
+          <ImportButton label="Import network file…" />
         </div>
+        <p className="hint">Exports include congestion segments, colours and bus knobs, so a file can be loaded into another
+          simulator. Use <b>Spring package only</b> for exactly what Spring receives.</p>
       </Section>
       {confirm && (
         <Modal title="Publish the network?" onClose={() => setConfirm(false)}>

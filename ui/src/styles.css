@@ -210,3 +210,18 @@ summary { color: var(--accent); font-weight: 600; }
 .modal h3 { margin: 0 0 8px; }
 .modal p { line-height: 1.5; color: #334155; }
 .maplibregl-ctrl-attrib { font-size: 10.5px; }
+
+/* import dialog */
+.violations.scroll { max-height: 260px; overflow-y: auto; }
+.radio-col { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; }
+.radio-col label { display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; }
+.radio-col input { margin-top: 3px; }
+.btn-row.center { justify-content: center; }
+
+/* narrow windows: keep the top bar on one line by dropping the least useful text first */
+@media (max-width: 1250px) { .brand .muted { display: none; } }
+@media (max-width: 1000px) { .author > span { display: none; } .author input { width: 90px; } .mode-switch button { padding: 6px 10px; } }
+@media (max-width: 860px) { .status > span:not(.dot) { display: none; } }
+@media (max-width: 720px) { .legend { max-width: calc(100% - 24px); top: 56px; } }
+@media (max-width: 1100px) { .speed button { padding: 6px 7px; } .controls { padding: 10px 12px; } }
+button { white-space: nowrap; }

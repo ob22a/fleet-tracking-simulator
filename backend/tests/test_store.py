@@ -112,13 +112,17 @@ def test_export_import_roundtrip(store, new_store_url):
     store.create_route({"coordinates": LINE, "name": "Mexico - Meskel"}, "a")
     store.create_segment({"routeCode": "R1", "fromPos": 0.4, "toPos": 0.7, "congestionLikelihood": 0.3}, "a")
     store.create_buses({"routeCode": "R1", "count": 2}, "a")
+    store.update_route("R1", {"color": "#db2777"}, "a")
+    store.update_bus("R1-02", {"overrides": {"baseSpeedMps": 6}}, "a")
     pkg = store.export_package(fixture_set="t", instance="i", author="a", include_conditions=True)
     assert [r["direction"] for r in pkg["routes"]] == ["outbound", "inbound"]
     inbound = pkg["routes"][1]
     assert inbound["stops"][0]["stopCode"] == "stp_r1_end" and inbound["stops"][0]["measure"] == 0
     other = NetworkStore(new_store_url())
-    counts = other.import_package(pkg, "b", "replace")
+    counts = other.import_package(pkg, "b", "replace")["imported"]
     assert counts == {"stops": 3, "routes": 1, "buses": 2, "segments": 1}
+    assert other.get_route("R1")["color"] == "#db2777"  # colours and bus knobs survive a round trip
+    assert {b["code"]: b["overrides"] for b in other.list_buses()}["R1-02"] == {"baseSpeedMps": 6}
     again = other.export_package(fixture_set="t", instance="i", author="a", include_conditions=True)
     strip = lambda p: {k: v for k, v in p.items() if k != "package"}  # noqa: E731
     assert strip(again) == strip(pkg)
