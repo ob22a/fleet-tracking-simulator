@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from .availability import Breakdowns, RouteChanges
+from .congestion import Congestion
 from .core import Behavior
 
 
 def default_behaviors() -> list[Behavior]:
-    return []
+    return [Congestion(), Breakdowns(), RouteChanges()]

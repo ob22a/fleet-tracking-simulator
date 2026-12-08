@@ -1,7 +1,8 @@
 import pytest
-from helpers import make_engine, straight_route
 
 from velocity_sim.engine import HELD, INBOUND, OUTBOUND, QUEUED, RUNNING
+
+from helpers import make_engine, straight_route
 
 
 def _bus(code, route="R1", order=1, **kw):
@@ -141,10 +142,10 @@ def test_overtaking_allowed_when_configured():
 
 
 def test_same_seed_same_run_and_reset():
-    from helpers import fixture_network
-
     from velocity_sim.config import SimConfig
     from velocity_sim.engine import Engine
+
+    from helpers import fixture_network
     cfg = SimConfig.model_validate({"simulation": {"seed": 3}})
     a = Engine(fixture_network(), cfg)
     b = Engine(fixture_network(), cfg)

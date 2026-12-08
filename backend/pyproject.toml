@@ -44,3 +44,7 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
 ignore = ["E501", "B008"]
+
+[tool.ruff.lint.isort]
+known-local-folder = ["helpers"]
+known-first-party = ["velocity_sim"]
