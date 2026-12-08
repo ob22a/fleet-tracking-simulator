@@ -140,8 +140,9 @@ input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent);
 .speed button { border: 0; border-radius: 0; padding: 6px 9px; border-right: 1px solid #e5e7eb; }
 .speed button:last-child { border-right: 0; }
 .speed button.on { background: var(--text); color: #fff; }
-.clock { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 15px; }
-.seed { width: 70px; }
+.clock { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 15px; }
+.seed { width: 64px; }
+.controls .muted { white-space: nowrap; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 .state-bar { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--line); }
 .state-cell { text-align: center; padding: 8px 2px; }
 .state-cell b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }

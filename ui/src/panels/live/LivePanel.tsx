@@ -178,7 +178,7 @@ function Inspector({ bus }: { bus: BusView }) {
   if (bus.blockedBy) rows.push(["Held behind", bus.blockedBy]);
   if (bus.congested) rows.push(["Congestion", bus.segmentId ?? "yes"]);
   const noise = Math.round(Math.hypot((bus.lat - bus.trueLat) * 111320, (bus.lon - bus.trueLon) * 111320 * Math.cos(bus.lat * Math.PI / 180)));
-  rows.push(["GPS noise", noise ? `${noise} m from true position (dashed ring)` : "off"]);
+  rows.push(["GPS noise", noise ? `${noise} m from true position (hollow ring)` : "off"]);
   return (
     <Section title={bus.busId} actions={<button className="ghost small" onClick={() => set({ selectedBusId: null })}>Close</button>}>
       <div className="inspector-head"><StateChip b={bus} /><span className="muted">tick {sim?.tick}</span></div>
