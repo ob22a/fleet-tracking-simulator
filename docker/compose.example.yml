@@ -1,0 +1,37 @@
+# Example: the simulator plus a PostgreSQL database for the curated network.
+# Copy to compose.yml, set the passwords, then: docker compose up --build
+#
+# For a team, the database would normally be a hosted PostgreSQL instead of the `db` service here;
+# point VSIM__STORE__URL at it and drop `db`. See docs/shared-database.md.
+services:
+  simulator:
+    build: ..
+    ports:
+      - "8099:8099"
+    environment:
+      VSIM__STORE__URL: postgresql+psycopg://velocity:${DB_PASSWORD:-change-me}@db:5432/velocity_sim
+      # Spring backend running on the host machine:
+      VSIM__INGEST__ENABLED: "true"
+      VSIM__INGEST__BASE_URL: http://host.docker.internal:8080
+      INGEST_TOKEN: ${INGEST_TOKEN:-dev-only-secret}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: velocity
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
+      POSTGRES_DB: velocity_sim
+    volumes:
+      - velocity-sim-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U velocity -d velocity_sim"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  velocity-sim-db:
