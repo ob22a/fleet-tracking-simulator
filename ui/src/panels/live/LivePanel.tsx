@@ -105,6 +105,9 @@ function Stats({ buses }: { buses: BusView[] }) {
   );
 }
 
+// Rendering thousands of rows every tick makes the page sluggish; the filter finds any bus.
+const ROW_LIMIT = 200;
+
 function BusesTab({ buses }: { buses: BusView[] }) {
   const { routes, selectedBusId, set } = useApp();
   const [routeFilter, setRoute] = useState("");
@@ -130,7 +133,7 @@ function BusesTab({ buses }: { buses: BusView[] }) {
         {shown.length > 0 && <table className="bus-table">
           <thead><tr><th>Bus</th><th>State</th><th>Dir</th><th>Along</th><th>Speed</th></tr></thead>
           <tbody>
-            {shown.map((b) => (
+            {shown.slice(0, ROW_LIMIT).map((b) => (
               <tr key={b.busId} className={b.busId === selectedBusId ? "selected" : ""} onClick={() => {
                 set({ selectedBusId: b.busId });
                 if (b.queuePosition === null) set({ focus: { lon: b.lon, lat: b.lat } });
@@ -144,6 +147,9 @@ function BusesTab({ buses }: { buses: BusView[] }) {
             ))}
           </tbody>
         </table>}
+        {shown.length > ROW_LIMIT && (
+          <Empty>Showing the first {ROW_LIMIT} of {shown.length}. Pick a route or type a bus code to see the others.</Empty>
+        )}
       </Section>
     </>
   );
