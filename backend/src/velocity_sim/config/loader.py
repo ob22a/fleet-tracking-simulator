@@ -132,7 +132,7 @@ class ConfigManager:
         except OSError as exc:
             raise ConfigError(f"cannot read {path}: {exc.strerror or exc}") from exc
         if not isinstance(data, dict):
-            raise ConfigError(f"{path} must hold settings (key: value lines), not a {type(data).__name__}")
+            raise ConfigError(f"{path} must hold settings (key: value lines), not a {'list' if isinstance(data, list) else type(data).__name__}")
         return _plain(data)
 
     def _profile(self, name: str | None) -> dict[str, Any]:
