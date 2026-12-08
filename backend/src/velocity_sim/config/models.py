@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 def _camel(name: str) -> str:
@@ -202,6 +202,13 @@ class StoreConfig(_Model):
         "sqlite:///data/velocity-sim.db",
         description="SQLAlchemy URL. Shared team DB: postgresql+psycopg://user:pass@host:5432/velocity_sim",
     )
+
+    @field_validator("url")
+    @classmethod
+    def _supported(cls, v: str) -> str:
+        if not v.startswith(("sqlite:", "postgresql:", "postgresql+")):
+            raise ValueError("use sqlite:///path/to/file.db or postgresql+psycopg://user:pass@host:5432/db")
+        return v
 
 
 class SimConfig(_Model):

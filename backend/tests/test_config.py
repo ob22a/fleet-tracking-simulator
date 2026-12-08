@@ -102,3 +102,40 @@ def test_schema_file_is_current(repo_root):
 
 def test_reference_doc_is_current(repo_root):
     assert (repo_root / "docs" / "config-reference.md").read_text() == markdown_reference(), "run: velocity-sim config-docs"
+
+
+@pytest.mark.parametrize(("text", "expect"), [
+    ("simulation: [\n", "is not valid YAML at line"),
+    ("- 1\n- 2\n", "must hold settings"),
+    ("simulation:\n  tickSeconds: -2\n", "simulation.tickSeconds: Input should be greater than 0 (got -2)"),
+    ("simulaton:\n  seed: 1\n", "simulaton: unknown setting"),
+    ("store:\n  url: mysql://x\n", "use sqlite:///"),
+    ("profile: nosuch\n", "profile 'nosuch' not found"),
+])
+def test_bad_config_files_give_one_clear_line(tmp_path, capsys, text, expect):
+    from velocity_sim.cli import main
+
+    f = tmp_path / "c.yaml"
+    f.write_text(text)
+    for cmd in ("config-check", "serve"):
+        assert main(["--config", str(f), cmd]) == 1
+        err = capsys.readouterr().err
+        assert expect in err and "Traceback" not in err and "pydantic.dev" not in err, err
+    assert main(["--config", str(tmp_path / "nope.yaml"), "config-check"]) == 2
+    assert "does not exist" in capsys.readouterr().err
+
+
+def test_reload_of_a_broken_file_is_rejected_not_a_crash(tmp_path, repo_root):
+    from fastapi.testclient import TestClient
+
+    from velocity_sim.api.app import create_app
+
+    f = tmp_path / "c.yaml"
+    f.write_text(f"store:\n  url: sqlite:///{tmp_path}/x.db\nsimulation:\n  autoStart: false\ningest:\n  enabled: false\n")
+    with TestClient(create_app(str(f))) as c:
+        f.write_text("simulation: [\n")
+        r = c.post("/api/v1/config/reload")
+        assert r.status_code == 422 and "not valid YAML" in r.json()["violations"][0]["message"]
+        r = c.patch("/api/v1/config", json={"profile": "nosuch"})
+        assert r.status_code == 422 and "not found" in r.json()["violations"][0]["message"]
+        assert c.get("/api/v1/health").status_code == 200

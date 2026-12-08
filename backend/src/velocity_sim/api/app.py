@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from .. import __version__
-from ..config import ConfigManager
+from ..config import ConfigError, ConfigManager
 from ..config.schema import json_schema
 from ..errors import ProblemError, invalid, violation
 from ..paths import DEFAULT_CONFIG, REPO_ROOT, UI_DIST
@@ -400,6 +400,8 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
         except ValidationError as exc:
             raise invalid("Config change rejected.", [violation(".".join(map(str, e["loc"])), e["msg"])
                                                       for e in exc.errors()]) from exc
+        except ConfigError as exc:
+            raise invalid("Config change rejected.", [violation("config", str(exc))]) from exc
         await runner.config_changed(old)
         return _config_view()
 
@@ -411,6 +413,8 @@ def create_app(config_path: str | Path | None = DEFAULT_CONFIG, *, store_url: st
         except ValidationError as exc:
             raise invalid("Config file is invalid.", [violation(".".join(map(str, e["loc"])), e["msg"])
                                                       for e in exc.errors()]) from exc
+        except ConfigError as exc:
+            raise invalid("Config file is invalid.", [violation("config", str(exc))]) from exc
         await runner.config_changed(old)
         return _config_view()
 

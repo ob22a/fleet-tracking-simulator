@@ -13,7 +13,9 @@ import re
 from pathlib import Path
 from typing import Any
 
+from pydantic import ValidationError
 from ruamel.yaml import YAML
+from ruamel.yaml.error import YAMLError
 
 from .models import SimConfig
 
@@ -81,6 +83,24 @@ def _env_key(part: str) -> str:
     return head + "".join(r.title() for r in rest)
 
 
+class ConfigError(ValueError):
+    """The config file cannot be used; the message says where and why."""
+
+
+def describe_config_error(exc: Exception) -> str:
+    """One readable line per problem, without library jargon."""
+    if isinstance(exc, ValidationError):
+        lines = []
+        for e in exc.errors():
+            where = ".".join(str(x) for x in e["loc"]) or "(top level)"
+            got = e.get("input")
+            shown = "" if isinstance(got, dict | list) or e["type"] == "extra_forbidden" else f" (got {got!r})"
+            msg = "unknown setting (check the spelling)" if e["type"] == "extra_forbidden" else e["msg"]
+            lines.append(f"{where}: {msg}{shown}")
+        return "\n  ".join(lines)
+    return str(exc)
+
+
 class ConfigManager:
     """Holds the effective config and knows where each layer came from."""
 
@@ -98,8 +118,21 @@ class ConfigManager:
     def _read_file(self) -> dict[str, Any]:
         if not self.path or not self.path.exists():
             return {}
-        with self.path.open() as fh:
-            data = _yaml().load(fh) or {}
+        return self._load_yaml(self.path)
+
+    @staticmethod
+    def _load_yaml(path: Path) -> dict[str, Any]:
+        try:
+            with path.open() as fh:
+                data = _yaml().load(fh) or {}
+        except YAMLError as exc:
+            mark = getattr(exc, "problem_mark", None)
+            at = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
+            raise ConfigError(f"{path} is not valid YAML{at}: {getattr(exc, 'problem', None) or exc}") from exc
+        except OSError as exc:
+            raise ConfigError(f"cannot read {path}: {exc.strerror or exc}") from exc
+        if not isinstance(data, dict):
+            raise ConfigError(f"{path} must hold settings (key: value lines), not a {type(data).__name__}")
         return _plain(data)
 
     def _profile(self, name: str | None) -> dict[str, Any]:
@@ -107,9 +140,8 @@ class ConfigManager:
             return {}
         p = self.profiles_dir / f"{name}.yaml"
         if not p.exists():
-            raise ValueError(f"profile '{name}' not found at {p}")
-        with p.open() as fh:
-            return _plain(_yaml().load(fh) or {})
+            raise ConfigError(f"profile '{name}' not found at {p}")
+        return self._load_yaml(p)
 
     def build(self, runtime: dict[str, Any] | None = None) -> SimConfig:
         data = self.file_data

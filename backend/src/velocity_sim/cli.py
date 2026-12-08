@@ -30,11 +30,7 @@ def _cmd_config_check(args: argparse.Namespace) -> int:
     from .config import ConfigManager
     from .store import mask_url
 
-    try:
-        cfg = ConfigManager(args.config).config
-    except Exception as exc:  # noqa: BLE001 - report any validation error to the user
-        print(f"config INVALID: {exc}", file=sys.stderr)
-        return 1
+    cfg = ConfigManager(args.config).config
     print(f"config OK (profile={cfg.profile}, seed={cfg.simulation.seed}, store={mask_url(cfg.store.url)})")
     return 0
 
@@ -238,9 +234,22 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from pydantic import ValidationError
+
+    from .config import ConfigError, describe_config_error
+
     parser = build_parser()
     args = parser.parse_args(argv)
-    return int(args.func(args) or 0)
+    if not Path(args.config).is_file():
+        print(f"config INVALID: {args.config} does not exist (pass --config <file>)", file=sys.stderr)
+        return 2
+    try:
+        return int(args.func(args) or 0)
+    except (ConfigError, ValidationError) as exc:
+        if isinstance(exc, ValidationError) and exc.title != "SimConfig":
+            raise
+        print(f"config INVALID in {args.config}:\n  {describe_config_error(exc)}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
