@@ -60,7 +60,9 @@ export default function StopsPanel() {
                       {s.isTerminus && " · terminus"}</div>
                   </div>
                   <button className="small ghost" onClick={(e) => { e.stopPropagation(); setEditing(s.id); }}>Edit</button>
-                  <ConfirmButton className="small danger" label="Delete" confirm="Delete?" onConfirm={async () => {
+                  <ConfirmButton className="small danger" label="Delete"
+                    confirm={s.routes.length ? `Also leaves ${s.routes.length > 3 ? `${s.routes.length} routes` : s.routes.join(", ")}. Delete?` : "Delete?"}
+                    onConfirm={async () => {
                     try {
                       await del(`/stops/${s.id}`);
                       await refreshNetwork();
